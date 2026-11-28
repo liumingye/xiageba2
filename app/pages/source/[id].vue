@@ -10,6 +10,7 @@ import { safeMarkdownPlugins } from "~/utils/comark-safe";
 import type { ApiErrorResponse } from "~/utils/type";
 import { useShare } from "@vueuse/core";
 import type { ISourceItem } from "#shared/type";
+import { fetchSourceTree, fetchSourceUrl } from "~/utils/sourceActions";
 
 const { share, isSupported: isShareSupported } = useShare();
 
@@ -145,17 +146,12 @@ const fetchMenu = async () => {
   menuError.value = "";
 
   try {
-    const res = await captchaFetch(
-      `/api/source/tree?id=${encodeURIComponent(sourceId.value)}`,
-    );
-    const data = await res.json();
-    if (res.ok && data?.tree) {
-      fetchedMenu.value = data.tree;
+    const result = await fetchSourceTree({ id: sourceId.value });
+    if (result.ok && result.data) {
+      fetchedMenu.value = result.data;
     } else {
-      menuError.value = data.message || data.error || "获取文件菜单失败";
+      menuError.value = result.message || "获取文件菜单失败";
     }
-  } catch {
-    menuError.value = "获取文件菜单失败";
   } finally {
     fetchingMenu.value = false;
   }
@@ -175,19 +171,12 @@ const fetchDirectUrl = async () => {
   funnyStart();
 
   try {
-    const res = await captchaFetch("/api/source/geturl", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: sourceId.value }),
-    });
-    const data = await res.json();
-    if (res.ok && data?.url) {
-      fetchedUrl.value = data.url;
+    const result = await fetchSourceUrl({ id: sourceId.value });
+    if (result.ok && result.data) {
+      fetchedUrl.value = result.data;
     } else {
-      fetchError.value = data.message || data.error || "获取下载链接失败";
+      fetchError.value = result.message || "获取下载链接失败";
     }
-  } catch (e) {
-    fetchError.value = "获取下载链接失败";
   } finally {
     isFetchingUrl.value = false;
     funnyStop();

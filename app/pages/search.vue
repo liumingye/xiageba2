@@ -32,106 +32,22 @@ const config = useRuntimeConfig();
 const route = useRoute();
 const router = useRouter();
 
-const showModal = ref(false);
-const modalTitle = ref("");
-const modalUrl = ref("");
-const modalFetching = ref(false);
-const modalError = ref("");
-
-const showTreeModal = ref(false);
-const treeModalTitle = ref("");
-const treeModalContent = ref("");
-const treeModalLoading = ref(false);
-const treeModalError = ref("");
-
-const { currentText: funnyText, bindFetching } = useFunnyLoading();
-bindFetching([modalFetching, treeModalLoading]);
-
-const openTreeModal = async ({
-  item,
-  type,
-}:
-  | {
-      item: ISourceItem;
-      type: "id";
-    }
-  | {
-      item: WebSearchResult;
-      type: "url";
-    }) => {
-  treeModalTitle.value = item.title || "";
-  treeModalContent.value = "";
-  treeModalError.value = "";
-  treeModalLoading.value = true;
-  showTreeModal.value = true;
-
-  try {
-    const query =
-      type === "id"
-        ? `id=${(item as ISourceItem).id}`
-        : `url=${encodeURIComponent(item.url)}`;
-    const res = await captchaFetch(`/api/source/tree?${query}`);
-    const data = await res.json();
-    if (res.ok && data.success) {
-      treeModalContent.value = data.tree || "（空目录）";
-    } else {
-      treeModalError.value = data.message || "获取目录失败";
-    }
-  } catch {
-    treeModalError.value = "获取目录失败";
-  } finally {
-    treeModalLoading.value = false;
-  }
-};
-
-const setModalLoading = (title: string) => {
-  modalTitle.value = title;
-  modalUrl.value = "";
-  modalError.value = "";
-  modalFetching.value = true;
-  showModal.value = true;
-};
-
-const openModal = async ({
-  item,
-  type,
-}:
-  | {
-      item: ISourceItem;
-      type: "id";
-    }
-  | {
-      item: WebSearchResult;
-      type: "url";
-    }) => {
-  setModalLoading(item.title || "");
-
-  try {
-    const res = await captchaFetch("/api/source/geturl", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        type === "url" ? { url: item.url } : { id: item.id },
-      ),
-    });
-    const data = await res.json();
-    if (res.ok && data?.url) {
-      modalUrl.value = data.url;
-    } else {
-      console.error(data);
-      modalError.value = data.message || data.error || "获取下载链接失败";
-    }
-  } catch {
-    modalError.value = "获取下载链接失败";
-  } finally {
-    modalFetching.value = false;
-  }
-};
-
-const closeModal = () => {
-  modalTitle.value = "";
-  modalUrl.value = "";
-};
+const {
+  showTreeModal,
+  treeModalTitle,
+  treeModalContent,
+  treeModalLoading,
+  treeModalError,
+  showModal,
+  modalTitle,
+  modalUrl,
+  modalFetching,
+  modalError,
+  funnyText,
+  openTreeModal,
+  openModal,
+  closeModal,
+} = useSourceModals();
 
 const currentPage = computed(() =>
   Math.max(1, parseInt(route.query.page as string) || 1),

@@ -137,78 +137,22 @@ watch(
   { immediate: true },
 );
 
-const showTreeModal = ref(false);
-const treeModalTitle = ref("");
-const treeModalContent = ref("");
-const treeModalLoading = ref(false);
-const treeModalError = ref("");
-
-const openTreeModal = async ({ item }: { item: ISourceItem }) => {
-  treeModalTitle.value = item.title || "";
-  treeModalContent.value = "";
-  treeModalError.value = "";
-  treeModalLoading.value = true;
-  showTreeModal.value = true;
-
-  try {
-    const query = `id=${(item as ISourceItem).id}`;
-    const res = await captchaFetch(`/api/source/tree?${query}`);
-    const data = await res.json();
-    if (res.ok && data.success) {
-      treeModalContent.value = data.tree || "（空目录）";
-    } else {
-      treeModalError.value = data.message || "获取目录失败";
-    }
-  } catch {
-    treeModalError.value = "获取目录失败";
-  } finally {
-    treeModalLoading.value = false;
-  }
-};
-
-const showModal = ref(false);
-const modalTitle = ref("");
-const modalUrl = ref("");
-const modalFetching = ref(false);
-const modalError = ref("");
-
-const { currentText: funnyText, bindFetching } = useFunnyLoading();
-bindFetching([modalFetching, treeModalLoading]);
-
-const setModalLoading = (title: string) => {
-  modalTitle.value = title;
-  modalUrl.value = "";
-  modalError.value = "";
-  modalFetching.value = true;
-  showModal.value = true;
-};
-
-const openModal = async ({ item }: { item: ISourceItem }) => {
-  setModalLoading(item.title || "");
-
-  try {
-    const res = await captchaFetch("/api/source/geturl", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: item.id }),
-    });
-    const data = await res.json();
-    if (res.ok && data?.url) {
-      modalUrl.value = data.url;
-    } else {
-      modalError.value = data.message || data.error || "获取下载链接失败";
-    }
-  } catch {
-    modalError.value = "获取下载链接失败";
-  } finally {
-    modalFetching.value = false;
-  }
-};
-
-const closeModal = () => {
-  modalTitle.value = "";
-  modalUrl.value = "";
-};
+const {
+  showTreeModal,
+  treeModalTitle,
+  treeModalContent,
+  treeModalLoading,
+  treeModalError,
+  showModal,
+  modalTitle,
+  modalUrl,
+  modalFetching,
+  modalError,
+  funnyText,
+  openTreeModal,
+  openModal,
+  closeModal,
+} = useSourceModals();
 </script>
 
 <template>
