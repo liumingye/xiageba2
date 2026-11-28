@@ -57,3 +57,8 @@ docker-compose.yml
 # 杂项
 .xunlei-token-cache.json
 .agents
+.vscode
+.workbuddy
+.trae
+img/
+tests/
