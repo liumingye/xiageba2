@@ -3,6 +3,7 @@ import { getClientByAccount } from "#server/lib/pan-instance";
 import { getAdapterByClient } from "#server/lib/pan/adapters";
 import axios from "axios";
 import { acquireLock } from "#server/lib/lock";
+import { createAccountFailureTracker } from "#server/lib/accountHealth";
 
 const TYPE_LABELS: Record<string, string> = {
   quark: "夸克网盘",
@@ -16,6 +17,16 @@ const TYPE_LABELS: Record<string, string> = {
 const LOCK_KEY = "lock:cron:check-accounts";
 /** 任务每 5 分钟触发，TTL 240s（< 周期），持有期间自动续期 */
 const LOCK_TTL = 240;
+
+/** 告警阈值：连续失败 2 次才判定失效，过滤网络抖动与厂商限流 */
+const FAILURE_THRESHOLD = 2;
+/** 同一账号两次告警至少间隔 1 小时 */
+const ALERT_COOLDOWN_MS = 1 * 60 * 60 * 1000;
+
+const failureTracker = createAccountFailureTracker({
+  threshold: FAILURE_THRESHOLD,
+  cooldownMs: ALERT_COOLDOWN_MS,
+});
 
 export default defineTask({
   meta: {
@@ -80,21 +91,27 @@ export default defineTask({
         };
       }
 
+      let alertedCount = 0;
+
       const checkTasks = accounts.map(async (account) => {
+        const label = TYPE_LABELS[account.type] || account.type;
         try {
           const client = await getClientByAccount(account);
-          const label = TYPE_LABELS[account.type] || account.type;
 
           const adapter = getAdapterByClient(client);
           if (!adapter) {
             throw new Error("不支持的网盘类型");
           }
           await adapter.check(client);
+          failureTracker.recordSuccess(account.id);
         } catch (error: any) {
-          const label = TYPE_LABELS[account.type] || account.type;
+          const { failures, notify } = failureTracker.recordFailure(account.id);
+          if (!notify) return;
+
+          alertedCount++;
           await sendNotice(
             `${label}账号失效 (ID: ${account.id})`,
-            error.message,
+            `连续 ${failures} 次检查失败: ${error.message}`,
           );
         }
       });
@@ -104,7 +121,9 @@ export default defineTask({
       return {
         result: {
           success: true,
-          message: `检查账号状态完成，共检查 ${accounts.length} 个账号`,
+          message: `检查账号状态完成，共检查 ${accounts.length} 个账号${
+            alertedCount > 0 ? `，告警 ${alertedCount} 个` : ""
+          }`,
         },
       };
     } finally {

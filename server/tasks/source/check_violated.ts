@@ -11,6 +11,8 @@ const LOCK_TTL = 240;
 const PAGE_SIZE = 500;
 /** 每次批量取消的分享数量 */
 const DELETE_BATCH_SIZE = 50;
+/** 单个账号一次任务最多拉取的页数（20 × 500 = 1 万条），防止厂商分页异常时死循环 */
+const MAX_PAGES = 20;
 
 interface ViolatedShareItem {
   share_id?: string;
@@ -30,7 +32,7 @@ async function fetchAllViolated(client: QuarkUCClient): Promise<ViolatedShareIte
   const all: ViolatedShareItem[] = [];
   let page = 1;
 
-  while (true) {
+  while (page <= MAX_PAGES) {
     const { body } = await client.agentApi
       .get("/share/mypage/detail")
       .query({
@@ -54,6 +56,12 @@ async function fetchAllViolated(client: QuarkUCClient): Promise<ViolatedShareIte
     if (items.length < PAGE_SIZE) break;
 
     page += 1;
+  }
+
+  if (page > MAX_PAGES) {
+    console.warn(
+      `[check_violated] 违规分享超过 ${MAX_PAGES} 页仍未拉完，本次只处理前 ${all.length} 条，剩余部分留待下次任务`,
+    );
   }
 
   return all;

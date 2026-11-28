@@ -7,6 +7,8 @@ import { THIRTY_MINUTES } from "#server/lib/const";
 
 const ONE_DAY = 24 * 60 * 60 * 1000; // ⚡ 1天的毫秒数
 const PAN_BATCH_LIMIT = 100;
+/** 单次任务最多处理的临时资源条数（10 分钟一轮，足够消化正常流量） */
+const MAX_CLEAN_BATCH = 1000;
 const LOCK_KEY = "lock:cron:clean-temp-sources";
 /** 锁 TTL 小于任务周期（10 分钟），持有期间会自动续期；持有者崩溃时最多 540s 后自动释放 */
 const LOCK_TTL = 540;
@@ -61,11 +63,15 @@ export default defineTask({
       const cutoffNormal = new Date(now - THIRTY_MINUTES * 1000);
       const cutoffForce = new Date(now - ONE_DAY); // ⚡ 超过1天的临界线
 
-      // 捞出所有超过对应过期时间的临时资源
+      // 捞出所有超过对应过期时间的临时资源。
+      // 最老的优先且有上限：删除持续失败的账号会让其条目一直留在表里，
+      // 不加上限时后到的条目会被永久挤出；超过 1 天的条目会被直接强删，积压最多饿 24 小时。
       const sources = await prisma.sourceTemp.findMany({
         where: {
           createdAt: { lt: cutoffNormal },
         },
+        orderBy: { createdAt: "asc" },
+        take: MAX_CLEAN_BATCH,
         select: {
           id: true,
           url: true,
