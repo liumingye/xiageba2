@@ -300,14 +300,14 @@ const fetchMenu = async () => {
   }
 };
 
-const addSourceing = ref(false);
+const isAddingSource = ref(false);
 // 地址重复时的选择弹窗
 const showDuplicateModal = ref(false);
 const duplicateList = ref<{ id: string; title: string; url: string }[]>([]);
 const duplicateSubmitting = ref(false);
 
 const addSource = async () => {
-  if (addSourceing.value) return;
+  if (isAddingSource.value) return;
   if (!newTitle.value.trim()) {
     error.value = "资源名称不能为空";
     return;
@@ -318,7 +318,7 @@ const addSource = async () => {
     return;
   }
 
-  addSourceing.value = true;
+  isAddingSource.value = true;
 
   try {
     const data = await post("/api/admin/source", {
@@ -350,7 +350,7 @@ const addSource = async () => {
       error.value = getApiErrorMessage(e, "添加失败");
     }
   } finally {
-    addSourceing.value = false;
+    isAddingSource.value = false;
   }
 };
 
@@ -413,9 +413,9 @@ const closeDuplicateModal = () => {
   duplicateList.value = [];
 };
 
-const saveEditing = ref(false);
+const isSaving = ref(false);
 const saveEdit = async () => {
-  if (saveEditing.value) return;
+  if (isSaving.value) return;
   if (!editId.value) return;
   if (!editTitle.value.trim()) {
     error.value = "资源名称不能为空";
@@ -426,7 +426,7 @@ const saveEdit = async () => {
     return;
   }
 
-  saveEditing.value = true;
+  isSaving.value = true;
   try {
     await put(`/api/admin/source/${editId.value}`, {
       cid: toApiCid(editCid.value),
@@ -441,7 +441,7 @@ const saveEdit = async () => {
   } catch (e: any) {
     error.value = getApiErrorMessage(e, "保存失败");
   } finally {
-    saveEditing.value = false;
+    isSaving.value = false;
   }
 };
 
@@ -1157,11 +1157,11 @@ function onContextmenu(_e: Event, row: TableRow<Source>) {
         </UButton>
         <UButton
           color="primary"
-          :loading="addSourceing"
-          :disabled="addSourceing"
+          :loading="isAddingSource"
+          :disabled="isAddingSource"
           @click="addSource"
         >
-          {{ addSourceing ? "添加中..." : "添加" }}
+          {{ isAddingSource ? "添加中..." : "添加" }}
         </UButton>
       </div>
     </template>
@@ -1365,11 +1365,11 @@ function onContextmenu(_e: Event, row: TableRow<Source>) {
         </UButton>
         <UButton
           color="primary"
-          :loading="saveEditing"
-          :disabled="saveEditing"
+          :loading="isSaving"
+          :disabled="isSaving"
           @click="saveEdit"
         >
-          {{ saveEditing ? "保存中..." : "保存" }}
+          {{ isSaving ? "保存中..." : "保存" }}
         </UButton>
       </div>
     </template>

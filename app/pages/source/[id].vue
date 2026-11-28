@@ -161,15 +161,15 @@ const fetchMenu = async () => {
   }
 };
 
-const fetchingUrl = ref(false);
+const isFetchingUrl = ref(false);
 const fetchedUrl = ref("");
 const fetchError = ref("");
 // 搞笑加载文案（详情页自己调 funnyLoading）
 const { start: funnyStart, stop: funnyStop } = useFunnyLoading();
 
 const fetchDirectUrl = async () => {
-  if (fetchingUrl.value) return;
-  fetchingUrl.value = true;
+  if (isFetchingUrl.value) return;
+  isFetchingUrl.value = true;
   fetchError.value = "";
   fetchedUrl.value = "";
   funnyStart();
@@ -189,7 +189,7 @@ const fetchDirectUrl = async () => {
   } catch (e) {
     fetchError.value = "获取下载链接失败";
   } finally {
-    fetchingUrl.value = false;
+    isFetchingUrl.value = false;
     funnyStop();
   }
 };
@@ -332,14 +332,14 @@ onMounted(() => {
         <div v-if="source.status === 1" class="space-y-3">
           <h4>获取下载链接:</h4>
 
-          <div v-if="!fetchedUrl && !fetchingUrl" class="space-y-3">
+          <div v-if="!fetchedUrl && !isFetchingUrl" class="space-y-3">
             <p class="text-xs text-muted">
               点击下方按钮获取网盘的下载链接，有效期为30分钟，请及时转存，失效后可重新获取。
             </p>
             <UButton
               icon="i-lucide-download"
               block
-              :disabled="fetchingUrl"
+              :disabled="isFetchingUrl"
               @click="fetchDirectUrl"
               class="h-12"
             >
@@ -355,7 +355,7 @@ onMounted(() => {
             :as-modal="false"
             :title="source.title"
             :url="fetchedUrl"
-            :loading="fetchingUrl"
+            :loading="isFetchingUrl"
             :error="fetchError"
             :hide-qr-on-mobile="false"
           />
@@ -412,7 +412,7 @@ onMounted(() => {
     <UButton
       icon="i-lucide-arrow-left"
       block
-      :disabled="fetchingUrl"
+      :disabled="isFetchingUrl"
       @click="goBack"
       class="h-12"
     >
@@ -424,7 +424,7 @@ onMounted(() => {
         v-if="isShareSupported"
         icon="i-lucide-share"
         block
-        :disabled="fetchingUrl"
+        :disabled="isFetchingUrl"
         @click="shareUrl"
         class="h-12"
       >

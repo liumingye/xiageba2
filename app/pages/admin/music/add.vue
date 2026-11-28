@@ -80,9 +80,9 @@ const handleScrapeSelect = (data: any) => {
   showScrapeModal.value = false;
 };
 
-const addMusicing = ref(false);
+const isAddingMusic = ref(false);
 const handleSubmit = async () => {
-  if (addMusicing.value) return;
+  if (isAddingMusic.value) return;
   if (!form.value.title.trim() || !form.value.artist.trim()) {
     error.value = "歌名和歌手不能为空";
     return;
@@ -92,7 +92,7 @@ const handleSubmit = async () => {
     (d) => d.quality.trim() && d.url.trim(),
   );
 
-  addMusicing.value = true;
+  isAddingMusic.value = true;
   try {
     await post("/api/admin/music", {
       ...form.value,
@@ -102,7 +102,7 @@ const handleSubmit = async () => {
   } catch (err: any) {
     error.value = getApiErrorMessage(err, "保存失败");
   } finally {
-    addMusicing.value = false;
+    isAddingMusic.value = false;
   }
 };
 </script>
@@ -147,11 +147,11 @@ const handleSubmit = async () => {
         <UButton
           color="primary"
           icon="i-lucide-save"
-          :loading="addMusicing"
-          :disabled="addMusicing"
+          :loading="isAddingMusic"
+          :disabled="isAddingMusic"
           @click="handleSubmit"
         >
-          {{ addMusicing ? "保存中..." : "保存" }}
+          {{ isAddingMusic ? "保存中..." : "保存" }}
         </UButton>
       </div>
 

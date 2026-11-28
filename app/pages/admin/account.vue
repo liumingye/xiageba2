@@ -41,13 +41,13 @@ const accounts = ref<AccountListItem[]>([]);
 const loading = ref(false);
 
 // 添加/编辑弹窗
-const formShow = ref(false);
-const formSaving = ref(false);
+const showForm = ref(false);
+const isSavingForm = ref(false);
 const formData = ref<AccountFormData>(getEmptyForm());
 const formIsEdit = computed(() => formData.value.id !== undefined);
 
 // 目录选择弹窗
-const dirPickerShow = ref(false);
+const showDirPicker = ref(false);
 
 // 账号检测状态
 const checking = ref<Record<number, boolean>>({});
@@ -61,7 +61,7 @@ const gettingOauthToken = ref(false);
 
 // 扫码登录（夸克 / UC / 百度）
 const QR_LOGIN_TYPES = ["quark", "uc", "baidu"];
-const qrShow = ref(false);
+const showQr = ref(false);
 const qrLoading = ref(false);
 const qrImage = ref("");
 const qrStatus = ref<"pending" | "scanned" | "confirmed" | "expired" | "error">(
@@ -76,7 +76,7 @@ let qrSessionId = "";
 const canQrLogin = computed(() => QR_LOGIN_TYPES.includes(formData.value.type));
 
 const openQrLogin = async () => {
-  qrShow.value = true;
+  showQr.value = true;
   qrLoading.value = true;
   qrImage.value = "";
   qrStatus.value = "pending";
@@ -89,13 +89,13 @@ const openQrLogin = async () => {
       type: formData.value.type,
     });
     // 请求在途时弹窗已关 / 页面已卸载：不再启动轮询
-    if (!qrShow.value) return;
+    if (!showQr.value) return;
     qrSessionId = data.sessionId;
     qrImage.value = data.qrcode;
     qrLoading.value = false;
     startQrPolling();
   } catch (e: any) {
-    if (!qrShow.value) return;
+    if (!showQr.value) return;
     qrLoading.value = false;
     qrStatus.value = "error";
     qrErrorMsg.value = getApiErrorMessage(e, "获取二维码失败，请重试");
@@ -131,7 +131,7 @@ const pollQrStatus = async () => {
     });
 
     // 请求在途时弹窗被关 / 页面被卸载 / 重新生成了二维码：这次结果作废，也不再续轮询
-    if (!qrShow.value || sessionId !== qrSessionId) return;
+    if (!showQr.value || sessionId !== qrSessionId) return;
 
     if (data.status === "confirmed") {
       qrStatus.value = "confirmed";
@@ -165,7 +165,7 @@ const pollQrStatus = async () => {
     // pending / scanned 继续轮询
     startQrPolling();
   } catch (e) {
-    if (!qrShow.value || sessionId !== qrSessionId) return;
+    if (!showQr.value || sessionId !== qrSessionId) return;
     // 会话过期（404）等：提示重新生成
     qrStatus.value = "error";
     qrErrorMsg.value = getApiErrorMessage(e, "轮询失败，请重新生成二维码");
@@ -174,7 +174,7 @@ const pollQrStatus = async () => {
 
 const closeQrLogin = () => {
   stopQrTimers();
-  qrShow.value = false;
+  showQr.value = false;
 };
 
 // 扫码弹窗开着时切到别的后台页：停掉轮询，否则会一直 POST /api/admin/pan-qr 直到服务端会话过期
@@ -209,7 +209,7 @@ const openAddForm = () => {
   baiduOauthUrl.value = "";
   baiduOauthCodeVerifier.value = "";
   baiduOauthCode.value = "";
-  formShow.value = true;
+  showForm.value = true;
 };
 
 const openEditForm = async (account: AccountListItem) => {
@@ -229,7 +229,7 @@ const openEditForm = async (account: AccountListItem) => {
     baiduOauthUrl.value = "";
     baiduOauthCodeVerifier.value = "";
     baiduOauthCode.value = "";
-    formShow.value = true;
+    showForm.value = true;
   } catch {
     toast.add({
       title: "获取账号信息失败",
@@ -241,7 +241,7 @@ const openEditForm = async (account: AccountListItem) => {
 };
 
 const closeForm = () => {
-  formShow.value = false;
+  showForm.value = false;
   // 表单弹窗关了，叠在上面的扫码弹窗（若开着）一并关掉，顺便停轮询
   closeQrLogin();
 };
@@ -296,7 +296,7 @@ const saveForm = async () => {
     return;
   }
 
-  formSaving.value = true;
+  isSavingForm.value = true;
   try {
     const payload: Record<string, any> = {
       type: f.type,
@@ -325,7 +325,7 @@ const saveForm = async () => {
         duration: 2000,
       });
     }
-    formShow.value = false;
+    showForm.value = false;
     await loadAccounts();
   } catch (e) {
     toast.add({
@@ -334,7 +334,7 @@ const saveForm = async () => {
       color: "error",
     });
   } finally {
-    formSaving.value = false;
+    isSavingForm.value = false;
   }
 };
 
@@ -439,12 +439,12 @@ const openDirPicker = () => {
       }
     }
   }
-  dirPickerShow.value = true;
+  showDirPicker.value = true;
 };
 
 const handleDirSelect = (id: string) => {
   formData.value.tempDir = id;
-  dirPickerShow.value = false;
+  showDirPicker.value = false;
 };
 
 // 百度 OAuth2
@@ -697,7 +697,7 @@ const TYPE_ORDER = ["quark", "baidu", "uc", "xunlei", "guangya", "c139"];
 
   <!-- 添加/编辑弹窗 -->
   <UModal
-    :open="formShow"
+    :open="showForm"
     :title="formIsEdit ? '编辑账号' : '添加账号'"
     :dismissible="false"
     @update:open="
@@ -865,30 +865,30 @@ const TYPE_ORDER = ["quark", "baidu", "uc", "xunlei", "guangya", "c139"];
         <UButton
           color="primary"
           icon="i-lucide-save"
-          :loading="formSaving"
-          :disabled="formSaving"
+          :loading="isSavingForm"
+          :disabled="isSavingForm"
           @click="saveForm"
         >
-          {{ formSaving ? "保存中..." : "保存" }}
+          {{ isSavingForm ? "保存中..." : "保存" }}
         </UButton>
       </div>
     </template>
   </UModal>
 
   <DirPickerModal
-    :show="dirPickerShow"
+    :show="showDirPicker"
     :type="formData.type"
     :account-id="formData.id"
     :cookie="formData.cookie"
     :refresh-token="formData.refreshToken"
     :access-token="formData.accessToken"
-    @close="dirPickerShow = false"
+    @close="showDirPicker = false"
     @select="handleDirSelect"
   />
 
   <!-- 扫码登录弹窗 -->
   <UModal
-    :open="qrShow"
+    :open="showQr"
     title="扫码登录"
     :dismissible="true"
     @update:open="
