@@ -3,7 +3,20 @@ import { buildSourceSearchTokens } from "#server/utils/source";
 import { buildTokens } from "#server/utils/jieba";
 import { setRedisCache, getRedisCache } from "#server/lib/redis";
 
-type RebuildTarget = "music" | "source";
+export type RebuildTarget = "music" | "source";
+
+export type RebuildStatus = {
+  status: "idle" | "running" | "done" | "error";
+  current: number;
+  type?: "all" | "inc";
+  message?: string;
+  updatedAt?: number;
+};
+
+export const REBUILD_TARGET_LABELS: Record<RebuildTarget, string> = {
+  music: "音乐",
+  source: "资源",
+};
 
 type RebuildRow = {
   id: string;
@@ -74,11 +87,16 @@ const TARGET_CONFIGS: Record<RebuildTarget, RebuildTargetConfig> = {
 /**
  * 重复触发重建时的 423 错误。
  * label 为「音乐」「资源」等业务名，文案与各端点旧实现逐字一致。
+ * data 可选：开放 API 用它附带当前进度，后台端点不传。
  */
-export const rebuildAlreadyRunning = (label: string) =>
+export const rebuildAlreadyRunning = (
+  label: string,
+  data?: RebuildStatus & { target: RebuildTarget },
+) =>
   createError({
     statusCode: 423,
     message: `当前已有${label}全文索引重建任务在后台运行中，请勿重复触发`,
+    ...(data ? { data } : {}),
   });
 
 /**
@@ -87,12 +105,12 @@ export const rebuildAlreadyRunning = (label: string) =>
  * 从高速 Redis 缓存读取，完全不碰数据库；缓存为空说明当前没有任务，
  * 返回 idle。多副本部署时这段逻辑随 lib 单点维护，端点只做委托。
  */
-export const getRebuildStatus = async (target: RebuildTarget) => {
-  const cachedStatus = await getRedisCache<{
-    status: "running" | "done" | "error";
-    current?: number;
-    message?: string;
-  }>(TARGET_CONFIGS[target].cacheKey);
+export const getRebuildStatus = async (
+  target: RebuildTarget,
+): Promise<RebuildStatus> => {
+  const cachedStatus = await getRedisCache<RebuildStatus>(
+    TARGET_CONFIGS[target].cacheKey,
+  );
 
   if (!cachedStatus) {
     return { status: "idle", current: 0 };
@@ -108,11 +126,18 @@ export const getRebuildStatus = async (target: RebuildTarget) => {
  * 读写都走进程共享的 dbPool，任务结束后不关池（那是整个进程在用的池）。
  * 循环内同一时刻只占一个连接，批量之间留 50ms 间隔让出给在线请求。
  */
-export function createSearchRebuildTask(target: RebuildTarget) {
+export type SearchRebuildTask = {
+  isRunning: () => boolean;
+  start: (all: boolean) => boolean;
+};
+
+export function createSearchRebuildTask(target: RebuildTarget): SearchRebuildTask {
   let isRebuilding = false;
   const config = TARGET_CONFIGS[target];
 
   return {
+    isRunning: () => isRebuilding,
+
     start(all: boolean): boolean {
       if (isRebuilding) return false;
       isRebuilding = true;
@@ -209,3 +234,29 @@ export function createSearchRebuildTask(target: RebuildTarget) {
     },
   };
 }
+
+const rebuildTasks: Record<RebuildTarget, SearchRebuildTask> = {
+  music: createSearchRebuildTask("music"),
+  source: createSearchRebuildTask("source"),
+};
+
+/**
+ * 每个目标在进程内只有一个任务实例，后台与开放 API 都从这里取，
+ * 这样两侧才共用同一把运行锁，而不是各端点模块各持一份。
+ */
+export const getSearchRebuildTask = (target: RebuildTarget) =>
+  rebuildTasks[target];
+
+/**
+ * 同一 tick 内为全部目标占锁并启动；任一目标已在运行则一个都不启动。
+ * 检查与启动之间不能有 await，否则并发请求可能同时通过检查。
+ */
+export const startRebuildChain = (
+  targets: RebuildTarget[],
+  all: boolean,
+): boolean => {
+  if (targets.some((t) => rebuildTasks[t].isRunning())) return false;
+
+  for (const target of targets) rebuildTasks[target].start(all);
+  return true;
+};

@@ -1,9 +1,9 @@
 import {
-  createSearchRebuildTask,
+  getSearchRebuildTask,
   rebuildAlreadyRunning,
 } from "#server/lib/rebuild-search";
 
-const rebuildTask = createSearchRebuildTask("music");
+const rebuildTask = getSearchRebuildTask("music");
 
 export default defineEventHandler(async (event) => {
   // 先解析请求体；start 内部同步完成检查与置锁，避免并发任务同时启动。

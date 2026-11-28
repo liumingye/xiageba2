@@ -163,8 +163,10 @@ curl "https://example.com/api/open/music/search?q=周杰伦&pageSize=5" \
 | `GET` | `/api/open/source/search` | 搜索资源（仅启用状态） |
 | `POST` | `/api/open/music` | 增加音乐 |
 | `GET` | `/api/open/music/search` | 搜索音乐（仅启用状态） |
+| `POST` | `/api/open/rebuild-search` | 重建全文索引（可指定 target，省略则 music / source 同时重建） |
+| `GET` | `/api/open/rebuild-status` | 查询重建进度（省略 target 返回两者） |
 
-与后台共用同一套创建 / 检索逻辑（`server/lib/sourceService.ts`、`server/lib/musicService.ts`），去重与分词规则完全一致。
+与后台共用同一套创建 / 检索逻辑（`server/lib/sourceService.ts`、`server/lib/musicService.ts`），去重与分词规则完全一致；索引重建逻辑与运行锁（`server/lib/rebuild-search.ts`）同样与后台共用。
 
 ### 增加资源 `POST /api/open/source`
 
@@ -241,6 +243,63 @@ curl "https://example.com/api/open/music/search?q=周杰伦&pageSize=5" \
 jieba 分词后以 OR 宽泛匹配，按相关度排序。只返回 `status = 1` 的音乐。
 
 `data[]` 字段：`id`、`title`、`artist`、`album`、`cover`、`lyrics`、`playUrl`、`downloads`、`viewCount`、`status`、`createdAt`。
+
+### 重建全文索引 `POST /api/open/rebuild-search`
+
+请求体（JSON）：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `target` | string | 否 | `music` 或 `source`；省略则同时重建两者 |
+| `all` | boolean | 否 | `true` 为全量重建，其他任何值（含 `"true"`、`1`）均只重建缺失索引的记录 |
+
+与后台「系统维护」共用同一把进程内运行锁：任一侧正在重建某目标时，另一侧对该目标触发会得到 `423`。省略 `target` 时**同时**启动两个目标（不是先后顺序），任一目标已在运行则整单 `423` 且一个都不启动；若需先后执行，请等 `music` 的状态变为 `done` 后再发 `source`。
+
+响应（任务已在后台异步执行）：
+
+```json
+{
+  "success": true,
+  "targets": ["music", "source"],
+  "mode": "inc",
+  "message": "全文索引重建任务已在后台异步启动，请轮询 GET /api/open/rebuild-status 获取进度。"
+}
+```
+
+目标运行中时返回 `423`，`data` 附带该目标最近一次进度（刚启动的头几秒可能仍是上一轮的 `done` / `idle`，以 `statusCode` 为准）：
+
+```json
+{
+  "statusCode": 423,
+  "message": "当前已有音乐全文索引重建任务在后台运行中，请勿重复触发",
+  "data": { "target": "music", "status": "running", "current": 1200, "type": "inc", "updatedAt": 1730000000000 }
+}
+```
+
+`target` 不在 `music` / `source` 内，或请求体不是 JSON 对象时返回 `400`。
+
+### 查询重建进度 `GET /api/open/rebuild-status`
+
+| 参数 | 必填 | 说明 |
+|------|------|------|
+| `target` | 否 | `music` 或 `source`；省略则返回两者 |
+
+省略 `target`：
+
+```json
+{
+  "music": { "status": "running", "current": 1200, "type": "inc", "updatedAt": 1730000000000 },
+  "source": { "status": "idle", "current": 0 }
+}
+```
+
+带 `target` 时返回与后台 `/api/admin/{music,source}/rebuild-status` 同形的扁平对象：
+
+```json
+{ "status": "done", "current": 348, "type": "all", "updatedAt": 1730000000000 }
+```
+
+`status` 取值 `idle`（无任务）、`running`、`done`、`error`（附 `message`）；`done` / `error` 保留 60 秒后回落为 `idle`。进度读自 Redis，不查数据库。
 
 ## 技术栈
 
