@@ -1,11 +1,10 @@
 import { readAdminSecret } from "#server/lib/adminSecret";
+import { safeEqual } from "#server/lib/safeEqual";
 import {
   createHash,
   createHmac,
   randomBytes,
-  timingSafeEqual,
 } from "crypto";
-import "dotenv/config";
 
 /** access token 有效期（秒）：1 小时 */
 export const ACCESS_TOKEN_TTL = 60 * 60;
@@ -81,24 +80,7 @@ const base64url = (buf: Buffer | string): string =>
 const base64urlDecode = (str: string): string =>
   Buffer.from(str, "base64url").toString();
 
-/**
- * 真正安全的恒定时间比较（Timing-Safe Equal）
- * crypto.timingSafeEqual 要求传入的两个 Buffer 长度必须完全一致，否则会抛错。
- * 因此这里在内部对长度做了安全置换处理。
- */
-export const safeEqual = (a: string, b: string): boolean => {
-  const bufA = Buffer.from(a, "utf8");
-  const bufB = Buffer.from(b, "utf8");
-
-  // 如果长度不相等，依然使用 timingSafeEqual 比较相同的 buffer，但最终返回 false
-  // 这样既防止了通过耗时推测出字符串长度，又避免了驱动层抛出 Error 导致程序崩溃
-  if (bufA.length !== bufB.length) {
-    timingSafeEqual(bufA, bufA);
-    return false;
-  }
-
-  return timingSafeEqual(bufA, bufB);
-};
+export { safeEqual };
 
 /**
  * 签发令牌

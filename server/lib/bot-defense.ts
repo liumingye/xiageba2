@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac } from "crypto";
 import { readAdminSecret } from "#server/lib/adminSecret";
 import { getConfigValue } from "#server/lib/configCache";
+import { safeEqual } from "#server/lib/safeEqual";
 
 /**
  * BOT 防御核心库（纯逻辑，不依赖 h3 / nitro 自动导入，可直接被 vitest 测试）
@@ -394,17 +395,6 @@ export function getBotDefenseSecret(): string {
   return readAdminSecret("bot-defense");
 }
 
-const safeEqualStr = (a: string, b: string): boolean => {
-  const bufA = Buffer.from(a, "utf8");
-  const bufB = Buffer.from(b, "utf8");
-  if (bufA.length !== bufB.length) {
-    // 保持恒定时间语义：长度不等时也做一次比较，防止通过耗时推测
-    timingSafeEqual(bufA, bufA);
-    return false;
-  }
-  return timingSafeEqual(bufA, bufB);
-};
-
 /** 签发通行令牌，ttlMinutes 分钟内有效 */
 export function issueCaptchaPassToken(
   ttlMinutes: number,
@@ -429,7 +419,7 @@ export function verifyCaptchaPassToken(
   const [body, sig] = parts;
 
   const expected = createHmac("sha256", secret).update(body).digest("base64url");
-  if (!safeEqualStr(sig, expected)) return false;
+  if (!safeEqual(sig, expected)) return false;
 
   try {
     const payload = JSON.parse(Buffer.from(body, "base64url").toString());

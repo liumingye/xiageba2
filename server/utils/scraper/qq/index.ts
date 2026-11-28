@@ -1,5 +1,4 @@
 import { MusicScraper, type ScrapeResult, type SearchResult } from "../index";
-import "dotenv/config";
 import { parseTools } from "../utils";
 
 const MUSICU_URL = "https://u.y.qq.com/cgi-bin/musicu.fcg";

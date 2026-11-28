@@ -1,8 +1,7 @@
 // JWT Token 工具测试：覆盖 access/refresh 双 token 的签发、校验与轮转
 // 对应源码：server/utils/auth.ts
 //
-// 注意：源码顶层 import "dotenv/config" 会读 .env，但 dotenv 默认不覆盖
-// 已存在的 env 变量。这里在测试 setup 阶段先设置 ADMIN_SECRET。
+// 注意：测试 setup 阶段先设置 ADMIN_SECRET，再 import 模块。
 // getTokenFromEvent 依赖 Nitro 全局 getHeader，vitest 中未定义，跳过测试。
 
 import { createHash, createHmac } from "crypto";
@@ -26,8 +25,7 @@ describe("auth token（双 token）", () => {
   let originalSecret: string | undefined;
 
   beforeEach(() => {
-    // 备份原值并设置测试 secret（在 import 模块前设置，
-    // dotenv/config 加载时不会覆盖已存在的 env 变量）
+    // 备份原值并设置测试 secret（在 import 模块前设置）
     originalSecret = process.env.ADMIN_SECRET;
     process.env.ADMIN_SECRET = TEST_SECRET;
   });

@@ -1,74 +1,28 @@
 import { prisma } from "#server/lib/prisma";
-
-interface CacheItem {
-  value: Map<string, string>;
-  expireAt: number;
-}
+import { createTtlMapCache } from "#server/lib/ttlMapCache";
 
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 1天
 
-let memoryCache: CacheItem | null = null;
-
-// 🔒 互斥锁：用于暂存正在执行的全量数据库查询 Promise，防止并发击穿
-let activeFetchPromise: Promise<Map<string, string>> | null = null;
+const cache = createTtlMapCache<string, string>(async () => {
+  const configs = await prisma.config.findMany();
+  const map = new Map<string, string>();
+  for (const c of configs) {
+    map.set(c.key, c.value);
+  }
+  return map;
+}, CACHE_TTL);
 
 /**
  * 获取缓存的配置数据（同步检查）
  */
-export const getConfigCache = (): Map<string, string> | null => {
-  if (memoryCache && memoryCache.expireAt > Date.now()) {
-    return memoryCache.value;
-  }
-  memoryCache = null;
-  return null;
-};
+export const getConfigCache = () => cache.peek();
 
 /**
  * 清空配置缓存
  */
-export const clearConfigCache = () => {
-  memoryCache = null;
-  activeFetchPromise = null;
-};
+export const clearConfigCache = () => cache.clear();
 
-/**
- * 🔒 核心防御函数：安全、互斥地获取全量 Map
- * 确保高并发下，全网仅有一个数据库 findMany 请求在跑
- */
-async function ensureAndGetFullMap(): Promise<Map<string, string>> {
-  // 1. 内存有有效的，直接返回
-  const cached = getConfigCache();
-  if (cached) return cached;
-
-  // 2. 内存没有，但别的请求已经在查数据库了，直接加入排队，共享同一个 Promise 结果
-  if (activeFetchPromise) {
-    return activeFetchPromise;
-  }
-
-  // 3. 确实没人查，由当前请求发起数据库查询
-  activeFetchPromise = (async () => {
-    try {
-      const configs = await prisma.config.findMany();
-      const map = new Map<string, string>();
-      for (const c of configs) {
-        map.set(c.key, c.value);
-      }
-
-      // 写入内存缓存
-      memoryCache = {
-        value: map,
-        expireAt: Date.now() + CACHE_TTL,
-      };
-
-      return map;
-    } finally {
-      // 无论成功还是失败，查完后必须释放挡箭牌，允许下一次过期时重新查询
-      activeFetchPromise = null;
-    }
-  })();
-
-  return activeFetchPromise;
-}
+const ensureAndGetFullMap = () => cache.getFull();
 
 /**
  * 获取单个配置值
@@ -103,12 +57,9 @@ export const getConfigValues = async (
  * 正确做法是置空，让读路径用一次全量 findMany 重建。
  */
 function applyToCache(entries: { key: string; value: string }[]) {
-  // getConfigCache() 会在过期时顺带把 memoryCache 置 null
+  // getConfigCache() 会在过期时顺带把缓存置空
   const cached = getConfigCache();
-  if (!cached) {
-    memoryCache = null;
-    return;
-  }
+  if (!cached) return;
   for (const { key, value } of entries) {
     cached.set(key, value);
   }

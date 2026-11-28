@@ -1,3 +1,4 @@
+// 服务端唯一的 .env 加载点（生产包会把它 tree-shake 掉，实际只在 vitest 里生效），其他模块不要再各处 import
 import "dotenv/config";
 import { Pool } from "pg";
 import { PrismaClient } from "@@/prisma/generated";

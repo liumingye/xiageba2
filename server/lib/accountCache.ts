@@ -1,4 +1,5 @@
 import { prisma } from "#server/lib/prisma";
+import { createTtlMapCache } from "#server/lib/ttlMapCache";
 
 type PanAccount = {
   id: number;
@@ -13,71 +14,28 @@ type PanAccount = {
   updatedAt: Date | null;
 };
 
-interface CacheItem {
-  value: Map<number, PanAccount>;
-  expireAt: number;
-}
-
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 1天
 
-let memoryCache: CacheItem | null = null;
-
-// 🔒 互斥锁：防止并发击穿
-let activeFetchPromise: Promise<Map<number, PanAccount>> | null = null;
+const cache = createTtlMapCache<number, PanAccount>(async () => {
+  const accounts = await prisma.panAccount.findMany();
+  const map = new Map<number, PanAccount>();
+  for (const a of accounts) {
+    map.set(a.id, a);
+  }
+  return map;
+}, CACHE_TTL);
 
 /**
  * 获取缓存的账号数据（同步检查）
  */
-export const getAccountCache = ():
-  | Map<number, PanAccount>
-  | null => {
-  if (memoryCache && memoryCache.expireAt > Date.now()) {
-    return memoryCache.value;
-  }
-  memoryCache = null;
-  return null;
-};
+export const getAccountCache = () => cache.peek();
 
 /**
  * 清空账号缓存
  */
-export const clearAccountCache = () => {
-  memoryCache = null;
-  activeFetchPromise = null;
-};
+export const clearAccountCache = () => cache.clear();
 
-/**
- * 🔒 核心防御函数：安全、互斥地获取全量 Map
- */
-async function ensureAndGetFullMap(): Promise<Map<number, PanAccount>> {
-  const cached = getAccountCache();
-  if (cached) return cached;
-
-  if (activeFetchPromise) {
-    return activeFetchPromise;
-  }
-
-  activeFetchPromise = (async () => {
-    try {
-      const accounts = await prisma.panAccount.findMany();
-      const map = new Map<number, PanAccount>();
-      for (const a of accounts) {
-        map.set(a.id, a);
-      }
-
-      memoryCache = {
-        value: map,
-        expireAt: Date.now() + CACHE_TTL,
-      };
-
-      return map;
-    } finally {
-      activeFetchPromise = null;
-    }
-  })();
-
-  return activeFetchPromise;
-}
+const ensureAndGetFullMap = () => cache.getFull();
 
 /**
  * 按 ID 获取单个账号

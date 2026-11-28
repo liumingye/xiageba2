@@ -1,7 +1,6 @@
 import type { OpenAI } from "openai";
 import { dbPool, prisma } from "#server/lib/prisma";
 import { getAiChatClient } from "#server/lib/aiClient";
-import "dotenv/config";
 import { cutForSearch, buildTsQuery } from "#server/utils/jieba";
 import { PAN_HOST_MAP } from "#server/api/source/search.get";
 import { Readable } from "stream";

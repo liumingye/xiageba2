@@ -3,12 +3,12 @@ import {
   createDecipheriv,
   createCipheriv,
   randomBytes,
-  timingSafeEqual,
 } from "node:crypto";
 import { getWechatConfig } from "#server/lib/wechatConfig";
 import { prisma } from "#server/lib/prisma";
 import { buildTsQuery, cutForSearch } from "#server/utils/jieba";
 import { automaton_websearch_filter_keywords } from "#server/lib/simpleAC";
+import { safeEqual } from "#server/lib/safeEqual";
 
 const MAX_KEYWORD_LENGTH = 30;
 const MIN_KEYWORD_LENGTH = 2;
@@ -16,17 +16,6 @@ const MIN_KEYWORD_LENGTH = 2;
 /* =========================================================================
  *  1. 微信消息签名 / XML 解析 / 回复构造 / 加解密
  * ========================================================================= */
-
-/**
- * 🔒 恒定时间比较：防止通过响应耗时逐字节推测签名。
- * 长度不一致时退化为无泄漏的 false（不抛错，避免成为 DoS 面）。
- */
-function safeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, "utf8");
-  const bufB = Buffer.from(b, "utf8");
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
-}
 
 function wechatVerifySignature(
   token: string,

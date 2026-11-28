@@ -1,7 +1,6 @@
 import { getAllEnabledAccounts } from "#server/lib/accountCache";
 import { getClientByAccount } from "#server/lib/pan-instance";
 import { getAdapterByClient } from "#server/lib/pan/adapters";
-import "dotenv/config";
 import axios from "axios";
 import { acquireLock } from "#server/lib/lock";
 
