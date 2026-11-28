@@ -4,6 +4,7 @@ import { ref, computed, onMounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { get, post, put, del } from "~/utils/request";
 import { purifyUrl } from "~/utils/purifyUrl";
+import { rowKey } from "~/utils/rowKey";
 import { Loader2 } from "@lucide/vue";
 import type { ContextMenuItem, TableColumn, TableRow } from "@nuxt/ui";
 import AdminPagination from "~/components/admin/AdminPagination.vue";
@@ -113,10 +114,10 @@ const showAddModal = ref(false);
 const showEditModal = ref(false);
 const newCid = ref<string>(NO_CATEGORY);
 const newTitle = ref("");
-// 添加弹窗：多个资源地址输入框，默认 3 个
-const newUrls = ref<string[]>(["", "", ""]);
+// 添加弹窗：多个资源地址输入框，默认 3 个。包一层对象是为了让 v-for 能按身份取稳定 key
+const newUrls = ref<{ value: string }[]>([{ value: "" }, { value: "" }, { value: "" }]);
 const addUrlInput = () => {
-  newUrls.value.push("");
+  newUrls.value.push({ value: "" });
 };
 const removeUrlInput = (index: number) => {
   if (newUrls.value.length <= 1) return;
@@ -242,7 +243,7 @@ const handleFilterChange = () => {
 const openAddModal = () => {
   showAddModal.value = true;
   newTitle.value = "";
-  newUrls.value = ["", "", ""];
+  newUrls.value = [{ value: "" }, { value: "" }, { value: "" }];
   newDescription.value = "";
   newMenu.value = "";
   newIsSelf.value = false;
@@ -572,7 +573,7 @@ const batchDelete = async () => {
 
 /** 解析添加弹窗中多个输入框的地址，返回去重后的地址数组 */
 function parseNewUrls(): string[] {
-  return [...new Set(newUrls.value.map((url) => url.trim()).filter(Boolean))];
+  return [...new Set(newUrls.value.map((item) => item.value.trim()).filter(Boolean))];
 }
 
 /** 粘贴剪贴板内容到添加弹窗指定输入框并自动净化 */
@@ -580,7 +581,7 @@ async function pasteAndPurifyAt(index: number) {
   try {
     const raw = await navigator.clipboard.readText();
     if (!raw) return;
-    newUrls.value[index] = purifyUrl(raw);
+    newUrls.value[index]!.value = purifyUrl(raw);
   } catch {
     toast.add({ title: "无法读取剪贴板", color: "error" });
   }
@@ -588,8 +589,8 @@ async function pasteAndPurifyAt(index: number) {
 
 /** 净化添加弹窗指定输入框中的链接 */
 function purifyCurrentAt(index: number) {
-  if (!newUrls.value[index]) return;
-  newUrls.value[index] = purifyUrl(newUrls.value[index]);
+  if (!newUrls.value[index]!.value) return;
+  newUrls.value[index]!.value = purifyUrl(newUrls.value[index]!.value);
 }
 
 /** 粘贴剪贴板内容到编辑弹窗并自动净化 */
@@ -1084,12 +1085,12 @@ function onContextmenu(_e: Event, row: TableRow<Source>) {
           </div>
           <div class="space-y-2 sm:space-y-1">
             <div
-              v-for="(_, index) in newUrls"
-              :key="index"
+              v-for="(urlInput, index) in newUrls"
+              :key="rowKey(urlInput)"
               class="flex flex-col sm:flex-row gap-2 sm:gap-1 sm:items-center"
             >
               <UInput
-                v-model="newUrls[index]"
+                v-model="urlInput.value"
                 type="text"
                 :placeholder="`网盘链接 ${index + 1}`"
                 class="w-full sm:flex-1"

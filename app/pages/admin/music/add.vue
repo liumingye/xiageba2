@@ -6,6 +6,7 @@ import { ImageIcon } from "@lucide/vue";
 import ScrapeModal from "~/components/admin/ScrapeModal.vue";
 import FilePickerModal from "~/components/admin/FilePickerModal.vue";
 import { post } from "~/utils/request";
+import { rowKey } from "~/utils/rowKey";
 
 interface DownloadOption {
   quality: string;
@@ -293,7 +294,7 @@ const handleSubmit = async () => {
           <div v-else class="space-y-3">
             <div
               v-for="(download, index) in form.downloads"
-              :key="index"
+              :key="rowKey(download)"
               class="flex gap-3 items-start"
             >
               <div class="flex-1">
