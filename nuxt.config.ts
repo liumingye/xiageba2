@@ -237,7 +237,7 @@ export default defineNuxtConfig({
           content: "快捷便利的公开网盘搜索引擎，轻松找资源。",
         },
         { property: "twitter:card", content: "summary_large_image" },
-        { name: "robots", content: "index,follow" },
+        // robots 不在此固定：由 app.vue 依据后台「禁止搜索引擎收录」开关动态输出
         { name: "theme-color", content: "#0f172a" },
         { name: "author", content: "下歌吧" },
       ],

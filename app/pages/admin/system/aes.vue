@@ -2,7 +2,12 @@
 import { getApiErrorMessage } from "~/utils/apiError";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useClipboard } from "@vueuse/core";
-import { Key, KeyRound, ShieldCheck } from "@lucide/vue";
+import { Key, KeyRound, SearchX, ShieldCheck } from "@lucide/vue";
+import {
+  NOINDEX_SCOPES,
+  NOINDEX_SCOPE_KEYS,
+  buildRobotsDisallow,
+} from "#shared/noindex";
 import { get, post } from "~/utils/request";
 import { loadScriptOnce } from "~/utils/loadScript";
 
@@ -200,14 +205,83 @@ watch(
   },
 );
 
+// ============ 搜索引擎收录 ============
+
+// 后端 site_noindex 存 "1"/"0"，site_noindex_scopes 存逗号分隔的 scope key
+const noindexAll = ref(false);
+const noindexScopes = ref<string[]>([]);
+const savingIndex = ref(false);
+const savedIndex = ref(false);
+const indexError = ref("");
+
+const indexScopeOptions = NOINDEX_SCOPES;
+
+const isScopeChecked = (key: string) => noindexScopes.value.includes(key);
+
+const toggleScope = (key: string, checked: boolean) => {
+  const set = new Set(noindexScopes.value);
+  if (checked) set.add(key);
+  else set.delete(key);
+  noindexScopes.value = NOINDEX_SCOPE_KEYS.filter((k) => set.has(k));
+};
+
+// 按当前勾选实时预演 robots.txt 的抓取规则，避免保存后才发现少勾/多勾
+const robotsPreview = computed(() => {
+  const rules = buildRobotsDisallow(noindexScopes.value, noindexAll.value);
+  if (rules.includes("/")) return "User-agent: *\nDisallow: /";
+  const lines = [
+    "User-agent: *",
+    "Allow: /",
+    ...rules.map((p) => `Disallow: ${p}`),
+    "Disallow: /admin/",
+  ];
+  return lines.join("\n");
+});
+
+const loadSearchIndex = async () => {
+  const data = await get("/api/admin/config/search-index");
+  noindexAll.value = data.data?.site_noindex === "1";
+  noindexScopes.value = Array.isArray(data.data?.site_noindex_scopes)
+    ? data.data.site_noindex_scopes
+    : [];
+};
+
+const saveSearchIndex = async () => {
+  savingIndex.value = true;
+  savedIndex.value = false;
+  indexError.value = "";
+  try {
+    await post("/api/admin/config/search-index", {
+      site_noindex: noindexAll.value ? "1" : "0",
+      site_noindex_scopes: noindexScopes.value,
+    });
+    savedIndex.value = true;
+    setTimeout(() => {
+      savedIndex.value = false;
+    }, 2000);
+  } catch (e: any) {
+    indexError.value = getApiErrorMessage(
+      e,
+      e?.message || "保存失败，请检查配置",
+    );
+  } finally {
+    savingIndex.value = false;
+  }
+};
+
 // ============ 生命周期 ============
 
-/** 三份配置并行加载；任一失败都记入 loadError，并保证 loading 复位（否则按钮永久禁用） */
+/** 四份配置并行加载；任一失败都记入 loadError，并保证 loading 复位（否则按钮永久禁用） */
 const loadPageConfig = async () => {
   loading.value = true;
   loadError.value = "";
   try {
-    await Promise.all([loadAesConfig(), loadBotDefense(), loadApiToken()]);
+    await Promise.all([
+      loadAesConfig(),
+      loadBotDefense(),
+      loadApiToken(),
+      loadSearchIndex(),
+    ]);
   } catch (e) {
     loadError.value = getApiErrorMessage(e, "配置加载失败");
   } finally {
@@ -642,6 +716,107 @@ const saveApiToken = async () => {
           {{ botSaveError }}
         </p>
       </div>
+    </UCard>
+  </section>
+
+  <!-- 搜索引擎收录 -->
+  <section class="mt-8">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-medium">搜索引擎收录</h2>
+      <UButton
+        color="primary"
+        :icon="savedIndex ? 'i-lucide-check' : 'i-lucide-save'"
+        :loading="savingIndex"
+        :disabled="savingIndex || loading || !!loadError"
+        @click="saveSearchIndex"
+      >
+        {{ savedIndex ? "已保存" : "保存" }}
+      </UButton>
+    </div>
+    <UCard>
+      <div class="flex items-center gap-3 mb-6">
+        <div
+          class="w-10 h-10 shrink-0 bg-rose-600 rounded-lg flex items-center justify-center"
+        >
+          <SearchX class="w-5 h-5 text-white" />
+        </div>
+        <div>
+          <h3 class="font-medium">禁止搜索引擎收录</h3>
+          <p class="text-color-500 text-sm">
+            可按页面范围单独禁止，未勾选的页面照常被收录
+          </p>
+        </div>
+      </div>
+
+      <!-- 全站开关 -->
+      <label
+        class="flex items-start justify-between gap-4 rounded-lg border border-default p-3 cursor-pointer"
+      >
+        <div>
+          <p class="text-sm font-medium">全站禁止收录</p>
+          <p class="text-muted text-xs mt-1">
+            开启后覆盖下方所有范围，robots.txt 返回 Disallow: /，全站页面都带
+            noindex。适合内测、临时站点。
+          </p>
+        </div>
+        <USwitch v-model="noindexAll" :disabled="loading || !!loadError" />
+      </label>
+
+      <!-- 按页面范围 -->
+      <div class="mt-4">
+        <p class="text-sm font-medium mb-2">按页面范围禁止</p>
+        <div
+          class="rounded-lg border border-default divide-y divide-default"
+          :class="{ 'opacity-60': noindexAll }"
+        >
+          <label
+            v-for="scope in indexScopeOptions"
+            :key="scope.key"
+            class="flex items-center justify-between gap-4 p-3"
+            :class="
+              noindexAll
+                ? 'cursor-not-allowed'
+                : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900'
+            "
+          >
+            <div>
+              <p class="text-sm font-medium">{{ scope.label }}</p>
+              <p class="text-muted text-xs font-mono">
+                {{ scope.description }}
+              </p>
+            </div>
+            <UCheckbox
+              :model-value="isScopeChecked(scope.key)"
+              :disabled="noindexAll || loading || !!loadError"
+              @update:model-value="
+                (v: boolean | 'indeterminate') =>
+                  toggleScope(scope.key, v === true)
+              "
+            />
+          </label>
+        </div>
+        <p class="text-muted text-xs mt-2">
+          勾选后对应页面在 robots.txt 中被 Disallow，并输出 noindex
+          标记；已被收录的页面仍需在搜索引擎站长平台提交移除。
+        </p>
+      </div>
+
+      <!-- robots.txt 预览 -->
+      <div class="mt-4">
+        <p class="text-muted text-sm mb-2">robots.txt 生效规则</p>
+        <pre
+          class="rounded-lg bg-gray-50 dark:bg-gray-900 border border-default p-3 text-xs font-mono overflow-x-auto"
+          >{{ robotsPreview }}</pre>
+      </div>
+
+      <p class="text-muted text-xs mt-3">
+        保存后 robots.txt 立即生效，新打开的页面即刻带 noindex；已被缓存的页面
+        (ISR，约 5 分钟) 会自动跟上。
+      </p>
+
+      <p v-if="indexError" class="text-red-500 text-sm mt-4">
+        {{ indexError }}
+      </p>
     </UCard>
   </section>
 </template>
