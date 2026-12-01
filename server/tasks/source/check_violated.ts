@@ -5,7 +5,7 @@ import { acquireLock } from "#server/lib/lock";
 
 const LOCK_KEY = "lock:cron:check-violated";
 /** 任务每 5 分钟触发，TTL 240s（< 周期），持有期间自动续期 */
-const LOCK_TTL = 240;
+const LOCK_TTL = 60 * 4;
 
 /** 每页拉取的违规分享数量 */
 const PAGE_SIZE = 500;
@@ -28,23 +28,23 @@ interface ViolatedPageData {
 /**
  * 拉取单个夸克账号的全部违规分享（分页）
  */
-async function fetchAllViolated(client: QuarkUCClient): Promise<ViolatedShareItem[]> {
+async function fetchAllViolated(
+  client: QuarkUCClient,
+): Promise<ViolatedShareItem[]> {
   const all: ViolatedShareItem[] = [];
   let page = 1;
 
   while (page <= MAX_PAGES) {
-    const { body } = await client.agentApi
-      .get("/share/mypage/detail")
-      .query({
-        _page: String(page),
-        _size: String(PAGE_SIZE),
-        _order_field: "created_at",
-        _order_type: "desc",
-        _fetch_total: "1",
-        _fetch_notify_follow: "1",
-        _filter: "violated",
-        _share_type: "0,1",
-      });
+    const { body } = await client.agentApi.get("/share/mypage/detail").query({
+      _page: String(page),
+      _size: String(PAGE_SIZE),
+      _order_field: "created_at",
+      _order_type: "desc",
+      _fetch_total: "1",
+      _fetch_notify_follow: "1",
+      _filter: "violated",
+      _share_type: "0,1",
+    });
 
     const data = (body?.data ?? {}) as ViolatedPageData;
     const items = data.list ?? [];

@@ -16,7 +16,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 const LOCK_KEY = "lock:cron:check-accounts";
 /** 任务每 5 分钟触发，TTL 240s（< 周期），持有期间自动续期 */
-const LOCK_TTL = 240;
+const LOCK_TTL = 60 * 4;
 
 /** 告警阈值：连续失败 2 次才判定失效，过滤网络抖动与厂商限流 */
 const FAILURE_THRESHOLD = 2;

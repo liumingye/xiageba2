@@ -4,8 +4,8 @@ import { acquireLock } from "#server/lib/lock";
 import { VIEW_COUNT_KEY_PREFIX } from "#server/lib/view-count";
 
 const LOCK_KEY = "lock:cron:flush-music-view-count";
-/** 锁 TTL 小于任务周期（5 分钟），持有期间自动续期 */
-const LOCK_TTL = 240;
+/** 锁 TTL 小于任务周期，持有期间自动续期 */
+const LOCK_TTL = 60 * 29;
 /** 单轮 SCAN 的 COUNT 提示值 */
 const SCAN_COUNT = 200;
 
@@ -14,7 +14,14 @@ export default defineTask({
     name: "music:flush_view_count",
     description: "将 Redis 中的音乐浏览量批量回写数据库",
   },
-  async run() {
+  async run(): Promise<{
+    result: {
+      success: boolean;
+      message?: string;
+      flushed?: number;
+      failed?: number;
+    };
+  }> {
     // 🔒 分布式锁：多实例下只有一个执行回写
     const lockRes = await acquireLock(LOCK_KEY, { ttlSeconds: LOCK_TTL });
     if (!lockRes.acquired) {
@@ -73,12 +80,17 @@ export default defineTask({
           } catch (err: any) {
             // 回写失败保留 key，下一轮重试
             failed++;
-            console.error(`[flush_view_count] 回写失败 [${id}]:`, err?.message || err);
+            console.error(
+              `[flush_view_count] 回写失败 [${id}]:`,
+              err?.message || err,
+            );
           }
         }
       } while (cursor !== "0");
 
-      console.log(`[flush_view_count] 回写完成：成功 ${flushed} 首，失败 ${failed} 首`);
+      console.log(
+        `[flush_view_count] 回写完成：成功 ${flushed} 首，失败 ${failed} 首`,
+      );
       return { result: { success: failed === 0, flushed, failed } };
     } finally {
       await lockRes.lock.release();

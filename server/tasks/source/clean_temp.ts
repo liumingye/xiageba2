@@ -11,7 +11,7 @@ const PAN_BATCH_LIMIT = 100;
 const MAX_CLEAN_BATCH = 1000;
 const LOCK_KEY = "lock:cron:clean-temp-sources";
 /** 锁 TTL 小于任务周期（10 分钟），持有期间会自动续期；持有者崩溃时最多 540s 后自动释放 */
-const LOCK_TTL = 540;
+const LOCK_TTL = 60 * 9;
 
 function safeParseFid(fidStr: string): string[] {
   if (!fidStr) return [];
@@ -147,7 +147,11 @@ export default defineTask({
           // 厂商差异收进 adapter.deleteFiles，这里只做统一分批
           for (let i = 0; i < items.length; i += PAN_BATCH_LIMIT) {
             const chunk = items.slice(i, i + PAN_BATCH_LIMIT);
-            const deletedIds = await adapter.deleteFiles(client, chunk, account);
+            const deletedIds = await adapter.deleteFiles(
+              client,
+              chunk,
+              account,
+            );
             successfullyDeletedDbIds.push(...deletedIds);
           }
         } catch (e: any) {
