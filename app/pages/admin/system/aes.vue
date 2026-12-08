@@ -522,7 +522,7 @@ const saveApiToken = async () => {
           <h3 class="font-medium">API Token</h3>
           <p class="text-color-500 text-sm">
             第三方通过 Authorization: Bearer &lt;token&gt; 调用
-            /api/open/* 接口（增加/搜索资源、增加/搜索音乐）；留空即关闭开放
+            /api/open/* 接口（增加/搜索资源与音乐、目录树、下载链接、链接检测、全网搜索）；留空即关闭开放
             API，修改后立即生效
           </p>
         </div>

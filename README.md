@@ -137,6 +137,7 @@
 - 请求头：`Authorization: Bearer <API Token>`（`Bearer` 大小写不敏感）
 - 错误码：未配置 Token → `403`；缺少 / 错误 Token → `401`（附 `WWW-Authenticate: Bearer`）
 - `/api/open/**` **未登记限流规则**，调用方请自行控制频率
+- **Token 等于全站数据读写 + 网盘转存权限**，且网盘类接口不限流、不做人机验证。泄露后请立即在后台重新生成
 
 ```bash
 curl "https://example.com/api/open/music/search?q=周杰伦&pageSize=5" \
@@ -161,12 +162,87 @@ curl "https://example.com/api/open/music/search?q=周杰伦&pageSize=5" \
 |------|------|------|
 | `POST` | `/api/open/source` | 增加资源（支持批量） |
 | `GET` | `/api/open/source/search` | 搜索资源（仅启用状态） |
+| `GET` | `/api/open/source/tree` | 获取目录树（明文链接或资源 ID） |
+| `POST` | `/api/open/source/geturl` | 获取下载链接（明文链接或资源 ID） |
+| `POST` | `/api/open/source/check` | 批量检测链接有效性（明文链接或资源 ID） |
+| `GET` | `/api/open/web-search` | 聚合全网搜索（SSE 流式） |
 | `POST` | `/api/open/music` | 增加音乐 |
 | `GET` | `/api/open/music/search` | 搜索音乐（仅启用状态） |
 | `POST` | `/api/open/rebuild-search` | 重建全文索引（可指定 target，省略则 music / source 同时重建） |
 | `GET` | `/api/open/rebuild-status` | 查询重建进度（省略 target 返回两者） |
 
 与后台共用同一套创建 / 检索逻辑（`server/lib/sourceService.ts`、`server/lib/musicService.ts`），去重与分词规则完全一致；索引重建逻辑与运行锁（`server/lib/rebuild-search.ts`）同样与后台共用。
+
+### 网盘类接口的共同约定
+
+`tree` / `geturl` / `check` 三个接口与站内对应接口**共用同一套核心链路与单飞锁**（`server/lib/pan/{tree,geturl,check}-core.ts`），差别只有三点：
+
+| | 站内 `/api/source/*` | 开放 `/api/open/source/*` |
+|---|---|---|
+| 链接形式 | AES 密文（前端回传） | **明文分享链接** |
+| 人机验证 | 受 BOT 防御保护 | 不做，API Token 即准入凭证 |
+| 转存限额 | 每 IP 每网盘类型每天 10 次 | **不限** |
+
+- **url 与 id 二选一**，同时传或都不传一律 `400`
+- **url 必须是 `http(s)` 开头的明文链接**，传站内 AES 密文会 `400`；长度上限 500 字符
+- **不限流、不做人机验证**：Token 泄露后可能被刷爆网盘账号配额，请勿把 Token 放进前端代码
+- 共用单飞锁意味着：同一条链接被站内与开放 API 并发请求时**只会转存一次**
+
+### 获取目录树 `GET /api/open/source/tree`
+
+| 参数 | 必填 | 说明 |
+|------|------|------|
+| `url` | 二选一 | 明文分享链接 |
+| `id` | 二选一 | 资源 ID |
+
+```bash
+curl "https://example.com/api/open/source/tree?url=https://pan.quark.cn/s/xxxx?pwd=abcd" \
+  -H "Authorization: Bearer <API Token>"
+```
+
+响应：`{ "tree": "目录树文本", "success": true, "cache": "redis" }`。`cache` 取值 `redis`（命中缓存）、`inflight`（复用并发请求）、`db`（目录已达行数上限，直接返回库内文本），新鲜生成时无该字段。目录树超过 150 行会截断并追加 `(文件过多，已截断显示)`。
+
+### 获取下载链接 `POST /api/open/source/geturl`
+
+请求体：`{ "url": "https://pan.quark.cn/s/xxxx?pwd=abcd" }` 或 `{ "id": "资源ID" }`
+
+响应：`{ "url": "https://pan.quark.cn/s/转存后的新链接" }`，命中缓存时附 `"cache": "redis" | "inflight"`。
+
+转存失败（无可用账号、链接不在白名单、链接已失效等）时**不报错**，直接返回原始分享链接 —— 调用方需要自行判断链接是否可用。
+
+### 检测链接有效性 `POST /api/open/source/check`
+
+请求体：`{ "urls": ["https://pan.quark.cn/s/xxxx"] }` 或 `{ "ids": ["资源ID"] }`，单次最多 20 条。
+
+```json
+{
+  "success": true,
+  "statuses": { "https://pan.quark.cn/s/xxxx": "valid" },
+  "server_id": 0
+}
+```
+
+`statuses` 的键是**调用方传入的原始标识**（url 或 id），值为 `valid` / `invalid` / `pending` / `unknown`。仅 `valid` 会缓存 2 小时，失效链接不缓存以便下次重新检测。未配置 PanCheck 服务时返回 `{ "success": false, "message": "检测失败或未配置 PanCheck 服务" }`。
+
+### 全网聚合搜索 `GET /api/open/web-search`
+
+SSE 流式响应，参数 `q` 为关键词（最多 100 个字符）。
+
+```bash
+curl -N "https://example.com/api/open/web-search?q=周杰伦" \
+  -H "Authorization: Bearer <API Token>"
+```
+
+帧格式（每帧一行 `data: <JSON>`）：
+
+```
+data: {"type":"start","keyword":"周杰伦"}
+data: {"type":"result","data":{"title":"...","url":"https://pan.quark.cn/s/xxxx","source":"线路名","type":"quark"}}
+data: {"type":"done","count":12}
+```
+
+出错时为 `{"type":"error","message":"..."}`。结果里的链接是**明文**（站内接口返回 AES 密文），可直接喂给 `/api/open/source/geturl`。搜索源来自后台「搜索线路」配置，后台过滤词同样生效。
+
 
 ### 增加资源 `POST /api/open/source`
 
