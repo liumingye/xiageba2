@@ -131,6 +131,11 @@
 
 面向第三方程序（脚本、采集器等）的接口，前缀 `/api/open`，通过 API Token 鉴权。
 
+> 📄 **完整接口文档**：[`docs/openapi.md`](docs/openapi.md)（自包含，AI / 脚本可直接照着调用）
+> 🤖 **机器可读**：[`docs/openapi.json`](docs/openapi.json)（OpenAPI 3.1，可直接喂给工具链 / Agent）
+>
+> 本节只讲启用方式与概览，参数细节、响应字段、错误码、curl 示例一律以 `docs/openapi.md` 为准。
+
 ### 启用与鉴权
 
 - 后台「安全配置」→「开放 API」→ 点「随机生成」→「保存」。Token 存于 `Config` 表 `api_token`，**留空保存即关闭开放 API**，修改后立即生效

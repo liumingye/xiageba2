@@ -1,0 +1,916 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MUSIC 开放 API",
+    "version": "1.0.0",
+    "description": "站点开放 API（/api/open/**）。鉴权方式为 Authorization: Bearer <API Token>；无速率限制、无人机验证。geturl / tree / check 的 url 参数一律传明文分享链接，不接受站内 AES 密文。错误响应体为 h3 标准结构 { statusCode, statusMessage, message, data? }，判定成功请以 HTTP 状态码为准。",
+    "license": { "name": "Proprietary" }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "与站点同源。部署时替换为实际站点地址，例如 https://example.com"
+    }
+  ],
+  "security": [{ "ApiToken": [] }],
+  "tags": [
+    { "name": "Source", "description": "资源（网盘分享链接）的增查与网盘操作" },
+    { "name": "Music", "description": "音乐的增查" },
+    { "name": "WebSearch", "description": "聚合全网搜索（SSE）" },
+    { "name": "Index", "description": "全文索引重建" }
+  ],
+  "paths": {
+    "/api/open/source": {
+      "post": {
+        "tags": ["Source"],
+        "summary": "批量新增资源",
+        "description": "urls 自动 trim、去空、去重。存在重复且 force / updateExisting / skipDuplicates 都未传时返回 409，data.duplicates 给出冲突项。成功为部分成功语义：failed > 0 时 HTTP 仍是 200，必须检查 failed 与 errors。",
+        "operationId": "createSources",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateSourceInput" },
+              "examples": {
+                "skipDuplicates": {
+                  "summary": "跳过重复",
+                  "value": {
+                    "title": "周杰伦精选 FLAC",
+                    "cid": 3,
+                    "urls": [
+                      "https://pan.quark.cn/s/abc123?pwd=xyzw",
+                      "https://pan.baidu.com/s/1def456?pwd=9876"
+                    ],
+                    "skipDuplicates": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "处理完成（可能部分失败，见 failed / errors）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CreateSourceResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": {
+            "description": "资源地址已存在且未指定重复处理方式",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DuplicateError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/open/source/search": {
+      "get": {
+        "tags": ["Source"],
+        "summary": "搜索资源（仅 status=1）",
+        "description": "检索路径自动判定：q 以 http(s):// 开头 → URL 精准匹配；q 为 24 位字母数字 → ID 精准匹配；其余 → jieba 分词 + PostgreSQL 全文检索。精准匹配按 createdAt DESC, id ASC 排序，全文检索按 ts_rank_cd 相关度排序。",
+        "operationId": "searchSources",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "关键词，上限 200 字符",
+            "schema": { "type": "string", "maxLength": 200 }
+          },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          {
+            "name": "cid",
+            "in": "query",
+            "required": false,
+            "description": "分类 ID；0 或非法值视为不过滤",
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "分页结果",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SourcePage" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/open/music": {
+      "post": {
+        "tags": ["Music"],
+        "summary": "新增音乐",
+        "description": "记录与全文索引在同一事务写入。返回完整 Music 记录。",
+        "operationId": "createMusic",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateMusicInput" },
+              "examples": {
+                "default": {
+                  "value": {
+                    "title": "七里香",
+                    "artist": "周杰伦",
+                    "album": "叶惠美",
+                    "cover": "https://example.com/cover.jpg",
+                    "playUrl": "https://example.com/play.mp3",
+                    "downloads": [
+                      { "name": "七里香.flac", "url": "https://example.com/1.flac" }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "新建的 Music 记录",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Music" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/open/music/search": {
+      "get": {
+        "tags": ["Music"],
+        "summary": "搜索音乐（仅 status=1）",
+        "description": "jieba 分词后用 |（OR）拼成 to_tsquery('simple', ...) 宽泛匹配，按 ts_rank_cd DESC, createdAt DESC 排序。分词结果为空时返回空集（非错误）。",
+        "operationId": "searchMusic",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "关键词，上限 64 字符",
+            "schema": { "type": "string", "maxLength": 64 }
+          },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "分页结果",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MusicPage" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/open/web-search": {
+      "get": {
+        "tags": ["WebSearch"],
+        "summary": "聚合全网搜索（SSE 流式）",
+        "description": "响应为 text/event-stream，状态码恒为 200。每帧格式为 `data: <JSON>\\n\\n`。帧类型：start（总是第一帧，keyword 为实际关键词，已剔除双引号）/ result（每条一帧）/ done（count 为总数）/ error（之后流立即关闭）。关键词超 100 字符时 HTTP 仍为 200，先发 start 再发 error 帧。命中过滤词的标题结果被静默丢弃。url 已解密为明文。q 缺失时返回 400（此时尚未开始流式，为标准 JSON 错误体）。",
+        "operationId": "webSearch",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "关键词；内部剔除所有双引号后使用",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE 事件流",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string", "const": "no-cache" } },
+              "Connection": { "schema": { "type": "string", "const": "keep-alive" } }
+            },
+            "content": {
+              "text/event-stream": {
+                "schema": { "$ref": "#/components/schemas/WebSearchFrame" },
+                "examples": {
+                  "stream": {
+                    "summary": "完整流示例",
+                    "value": "data: {\"type\":\"start\",\"keyword\":\"周杰伦 无损\"}\n\ndata: {\"type\":\"result\",\"data\":{\"title\":\"周杰伦全集 FLAC\",\"url\":\"https://pan.quark.cn/s/abc\",\"source\":\"quark\",\"type\":\"quark\"}}\n\ndata: {\"type\":\"done\",\"count\":37}\n\n"
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/open/source/geturl": {
+      "post": {
+        "tags": ["Source"],
+        "summary": "转存分享链接并返回下载直链",
+        "description": "url 与 id 二选一。url 必须是 http(s) 开头的明文分享链接（≤500 字符），id ≤64 字符。不限流、不做人机验证。转存链路与单飞锁和站内共用，同一链接并发请求只转存一次。isSelf=true 的资源直接返回原始链接（无 cache 字段）。",
+        "operationId": "getDownloadUrl",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UrlOrId" },
+              "examples": {
+                "byUrl": { "value": { "url": "https://pan.quark.cn/s/abc123?pwd=xyzw" } },
+                "byId": { "value": { "id": "clx1234567890abcdefghij" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "下载直链",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GeturlResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/open/source/tree": {
+      "get": {
+        "tags": ["Source"],
+        "summary": "获取目录树文本",
+        "description": "url 与 id 二选一，语义与 geturl 一致。tree 为缩进式纯文本：顶层无缩进，非末项前缀 `├─ `，末项 `└─ `。行数上限 150，超出时截断并在末尾追加 `(文件过多，已截断显示)`。缓存 6 小时。递归拉取与单飞锁和站内共用。",
+        "operationId": "getTree",
+        "parameters": [
+          { "$ref": "#/components/parameters/UrlParam" },
+          { "$ref": "#/components/parameters/IdParam" }
+        ],
+        "responses": {
+          "200": {
+            "description": "目录树",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TreeResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/open/source/check": {
+      "post": {
+        "tags": ["Source"],
+        "summary": "批量检测链接有效性",
+        "description": "ids 与 urls 二选一，单次各 ≤20 条，单项 ≤500 字符；超限直接 400，不做静默截断。statuses 的 key 是调用方传入的原始标识（id 或 url 原样）。只有 valid 状态会被缓存 2 小时，失效链接不缓存。缓存键使用独立命名空间 pancheck:open:status:url:，与站内密文键互不干扰。响应头带 Cache-Control: no-cache。",
+        "operationId": "checkLinks",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CheckInput" },
+              "examples": {
+                "byUrls": {
+                  "value": {
+                    "urls": [
+                      "https://pan.quark.cn/s/abc123?pwd=xyzw",
+                      "https://pan.baidu.com/s/1def"
+                    ]
+                  }
+                },
+                "byIds": { "value": { "ids": ["clx1234567890abcdefghij"] } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检测结果（success=false 时 HTTP 仍为 200，见 message）",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string", "const": "no-cache" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CheckResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/open/rebuild-search": {
+      "post": {
+        "tags": ["Index"],
+        "summary": "触发全文索引重建（异步）",
+        "description": "target 省略 / 空串 / null 表示同时重建 music 与 source。all 只认布尔 true，\"true\" / 1 一律按增量处理。已有任务运行时返回 423，data 带当前进度。运行锁为进程内，多副本部署时各副本独立。",
+        "operationId": "startRebuild",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RebuildInput" },
+              "examples": {
+                "incrementalAll": { "value": {} },
+                "fullSource": { "value": { "target": "source", "all": true } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "任务已启动",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RebuildStartResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "423": {
+            "description": "已有重建任务在运行",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RebuildLockedError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/open/rebuild-status": {
+      "get": {
+        "tags": ["Index"],
+        "summary": "查询重建进度",
+        "description": "省略 target 或传空串时同时返回 music 与 source 两个目标的状态。读取完全走 Redis，不碰数据库；无缓存记录时返回 { status: \"idle\", current: 0 }。",
+        "operationId": "getRebuildStatus",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "schema": { "$ref": "#/components/schemas/RebuildTarget" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "进度",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/RebuildStatus" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "music": { "$ref": "#/components/schemas/RebuildStatus" },
+                        "source": { "$ref": "#/components/schemas/RebuildStatus" }
+                      },
+                      "required": ["music", "source"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "后台「安全配置 → 开放 API」生成的 Token，存于 Config 表 api_token 键。Bearer 大小写不敏感。Token 留空即关闭整个开放 API（403）。Token 等价于全站数据读写 + 不限次网盘转存，泄露后应立即重新生成。"
+      }
+    },
+    "parameters": {
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "页码，从 1 开始；非法值回退到 1",
+        "schema": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "PageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "required": false,
+        "description": "每页条数；超出 50 静默截到 50",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+      },
+      "UrlParam": {
+        "name": "url",
+        "in": "query",
+        "required": false,
+        "description": "明文分享链接，必须 http(s) 开头，≤500 字符。与 id 二选一。",
+        "schema": { "type": "string", "maxLength": 500, "format": "uri" }
+      },
+      "IdParam": {
+        "name": "id",
+        "in": "query",
+        "required": false,
+        "description": "资源 ID，≤64 字符（站内 ID 为 24 位）。与 url 二选一。",
+        "schema": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "参数错误（缺参、格式错、超长、超量、把密文当明文传等）",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+        }
+      },
+      "Unauthorized": {
+        "description": "缺少 API Token 或 Token 无效",
+        "headers": {
+          "WWW-Authenticate": { "schema": { "type": "string", "const": "Bearer" } }
+        },
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+        }
+      },
+      "Forbidden": {
+        "description": "站点未启用开放 API（Token 未配置）",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+        }
+      },
+      "NotFound": {
+        "description": "资源不存在或已被停用",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+        }
+      },
+      "ServerError": {
+        "description": "服务端问题，例如没有可用的网盘账号",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+        }
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "description": "h3 标准错误体。message 为中文人类可读文案，可能调整；判定成功请以 HTTP 状态码为准。",
+        "properties": {
+          "statusCode": { "type": "integer" },
+          "statusMessage": { "type": "string" },
+          "message": { "type": "string" },
+          "data": { "description": "部分接口的结构化补充信息" }
+        },
+        "required": ["statusCode", "message"]
+      },
+      "PanType": {
+        "type": "string",
+        "description": "系统支持的网盘类型",
+        "enum": ["quark", "uc", "baidu", "xunlei", "guangya", "c139", "unknown"]
+      },
+      "LinkStatus": {
+        "type": "string",
+        "description": "链接有效性状态。只有 valid 会被缓存（2 小时）。",
+        "enum": ["valid", "invalid", "pending", "unknown"]
+      },
+      "RebuildTarget": {
+        "type": "string",
+        "enum": ["music", "source"]
+      },
+      "Source": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "cuid(2)，24 位字母数字",
+            "examples": ["clx1234567890abcdefghij"]
+          },
+          "cid": { "type": ["integer", "null"], "description": "分类 ID" },
+          "title": { "type": "string" },
+          "url": { "type": "string", "description": "分享链接（明文）" },
+          "description": { "type": "string", "default": "" },
+          "menu": {
+            "type": "string",
+            "default": "",
+            "description": "目录树文本（换行分隔）"
+          },
+          "isSelf": {
+            "type": "boolean",
+            "default": false,
+            "description": "自有文件；true 时 geturl 直接返回原链接，不转存"
+          },
+          "status": { "type": "integer", "enum": [0, 1], "description": "1 启用 / 0 停用" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "title", "url", "description", "menu", "isSelf", "status", "createdAt"]
+      },
+      "Music": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "cuid(2)，24 位" },
+          "title": { "type": "string" },
+          "artist": { "type": "string" },
+          "album": { "type": "string", "default": "" },
+          "cover": { "type": "string", "default": "" },
+          "lyrics": { "type": ["string", "null"], "description": "歌词全文" },
+          "playUrl": { "type": "string", "default": "" },
+          "downloads": { "type": "array", "default": [], "items": {} },
+          "viewCount": { "type": "integer", "default": 0 },
+          "status": { "type": "integer", "enum": [0, 1] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "仅 POST /api/open/music 的返回包含"
+          }
+        },
+        "required": ["id", "title", "artist", "album", "cover", "playUrl", "downloads", "viewCount", "status", "createdAt"]
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "total": { "type": "integer", "description": "总条数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 开始" },
+          "pageSize": { "type": "integer" },
+          "totalPages": { "type": "integer", "description": "Math.ceil(total / pageSize)" }
+        },
+        "required": ["total", "page", "pageSize", "totalPages"]
+      },
+      "SourcePage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Pagination" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "type": "array", "items": { "$ref": "#/components/schemas/Source" } }
+            },
+            "required": ["data"]
+          }
+        ]
+      },
+      "MusicPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Pagination" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "type": "array", "items": { "$ref": "#/components/schemas/Music" } }
+            },
+            "required": ["data"]
+          }
+        ]
+      },
+      "CreateSourceInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "资源名称，去首尾空白后不能为空"
+          },
+          "urls": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" },
+            "description": "分享链接数组；自动 trim、去空、去重，去重后为空则 400"
+          },
+          "cid": { "type": "integer", "description": "分类 ID；非数字按 null 处理" },
+          "description": { "type": "string", "default": "" },
+          "menu": { "type": "string", "default": "", "description": "目录树文本" },
+          "isSelf": { "type": "boolean", "default": false },
+          "force": {
+            "type": "boolean",
+            "default": false,
+            "description": "重复时强制插入新记录（允许同 URL 多条）"
+          },
+          "updateExisting": {
+            "type": "boolean",
+            "default": false,
+            "description": "重复时覆盖已有记录的 title/cid/description/menu/isSelf"
+          },
+          "skipDuplicates": {
+            "type": "boolean",
+            "default": false,
+            "description": "重复时跳过，计入 duplicate"
+          }
+        },
+        "required": ["title", "urls"]
+      },
+      "CreateSourceResult": {
+        "type": "object",
+        "description": "部分成功语义：failed > 0 时 HTTP 仍为 200。",
+        "properties": {
+          "success": { "type": "boolean", "const": true },
+          "inserted": { "type": "integer", "description": "新插入条数" },
+          "updated": { "type": "integer", "description": "被 updateExisting 覆盖的条数" },
+          "duplicate": { "type": "integer", "description": "被跳过的重复条数" },
+          "failed": {
+            "type": "integer",
+            "description": "写入失败条数，与 errors.length 一致"
+          },
+          "errors": {
+            "type": "array",
+            "description": "reason 为可直接展示的中文原因，不含连接信息与堆栈",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": { "type": "string" },
+                "reason": { "type": "string" }
+              },
+              "required": ["url", "reason"]
+            }
+          }
+        },
+        "required": ["success", "inserted", "updated", "duplicate", "failed", "errors"]
+      },
+      "DuplicateError": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiError" },
+          {
+            "type": "object",
+            "properties": {
+              "statusCode": { "type": "integer", "const": 409 },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "duplicates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "string" },
+                        "title": { "type": "string" },
+                        "url": { "type": "string" }
+                      },
+                      "required": ["id", "title", "url"]
+                    }
+                  }
+                },
+                "required": ["duplicates"]
+              }
+            }
+          }
+        ]
+      },
+      "CreateMusicInput": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "description": "歌名" },
+          "artist": { "type": "string", "minLength": 1, "description": "歌手" },
+          "album": { "type": "string", "default": "" },
+          "cover": { "type": "string", "default": "" },
+          "lyrics": { "type": "string", "default": "" },
+          "playUrl": { "type": "string", "default": "" },
+          "downloads": {
+            "type": "array",
+            "default": [],
+            "description": "下载项数组；传了但不是数组则 400",
+            "items": {}
+          }
+        },
+        "required": ["title", "artist"]
+      },
+      "WebSearchResultItem": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "url": { "type": "string", "description": "分享链接，已解密为明文" },
+          "image": { "type": "string", "description": "封面图，可能缺省" },
+          "source": { "type": "string", "description": "来源标识" },
+          "type": { "type": "string", "description": "结果类型 / 网盘类型" }
+        },
+        "required": ["title", "url", "source", "type"]
+      },
+      "WebSearchFrame": {
+        "oneOf": [
+          {
+            "type": "object",
+            "title": "start",
+            "description": "流开始，总是第一帧",
+            "properties": {
+              "type": { "type": "string", "const": "start" },
+              "keyword": { "type": "string", "description": "实际关键词（已剔除双引号）" }
+            },
+            "required": ["type", "keyword"]
+          },
+          {
+            "type": "object",
+            "title": "result",
+            "description": "单条结果，每条一帧",
+            "properties": {
+              "type": { "type": "string", "const": "result" },
+              "data": { "$ref": "#/components/schemas/WebSearchResultItem" }
+            },
+            "required": ["type", "data"]
+          },
+          {
+            "type": "object",
+            "title": "done",
+            "description": "全部完成",
+            "properties": {
+              "type": { "type": "string", "const": "done" },
+              "count": { "type": "integer", "description": "搜索源返回的总数" }
+            },
+            "required": ["type", "count"]
+          },
+          {
+            "type": "object",
+            "title": "error",
+            "description": "出错，之后流立即关闭",
+            "properties": {
+              "type": { "type": "string", "const": "error" },
+              "message": { "type": "string" }
+            },
+            "required": ["type", "message"]
+          }
+        ]
+      },
+      "UrlOrId": {
+        "type": "object",
+        "description": "url 与 id 二选一；都缺或都传都返回 400。",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "uri",
+            "description": "明文分享链接，必须 http(s) 开头；不接受 AES 密文"
+          },
+          "id": { "type": "string", "maxLength": 64, "description": "资源 ID" }
+        },
+        "oneOf": [{ "required": ["url"] }, { "required": ["id"] }]
+      },
+      "GeturlResult": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "下载直链；isSelf=true 的资源返回原始链接"
+          },
+          "cache": {
+            "type": "string",
+            "enum": ["redis", "inflight"],
+            "description": "redis 命中缓存 / inflight 复用并发请求 / 缺省表示本次实际转存"
+          }
+        },
+        "required": ["url"]
+      },
+      "TreeResult": {
+        "type": "object",
+        "properties": {
+          "tree": {
+            "type": "string",
+            "description": "缩进式目录树纯文本；顶层无缩进，非末项前缀 `├─ `，末项 `└─ `。超过 150 行截断并追加 `(文件过多，已截断显示)`"
+          },
+          "success": { "type": "boolean", "const": true },
+          "cache": {
+            "type": "string",
+            "enum": ["redis", "inflight", "db"],
+            "description": "db 表示数据库已有足够长的 menu，未重新拉取"
+          }
+        },
+        "required": ["tree", "success"]
+      },
+      "CheckInput": {
+        "type": "object",
+        "description": "ids 与 urls 二选一；各最多 20 条，单项 ≤500 字符。超限直接 400，不静默截断。",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "maxItems": 20,
+            "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "description": "资源 ID 列表"
+          },
+          "urls": {
+            "type": "array",
+            "maxItems": 20,
+            "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "description": "明文分享链接列表"
+          }
+        },
+        "oneOf": [{ "required": ["ids"] }, { "required": ["urls"] }]
+      },
+      "CheckResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "true 表示至少部分检测完成；false 时看 message（HTTP 仍为 200）"
+          },
+          "statuses": {
+            "type": "object",
+            "description": "key 为调用方传入的原始标识（id 或 url 原样）",
+            "additionalProperties": { "$ref": "#/components/schemas/LinkStatus" }
+          },
+          "server_id": { "type": "integer", "description": "PanCheck 服务节点 ID" },
+          "message": {
+            "type": "string",
+            "description": "如「检测失败或未配置 PanCheck 服务」「没有有效的链接」「部分链接检测失败或未配置 PanCheck 服务」"
+          }
+        },
+        "required": ["success"]
+      },
+      "RebuildInput": {
+        "type": "object",
+        "description": "可省略或传 {}（表示增量重建两个目标）",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/RebuildTarget",
+            "description": "省略 / 空串 / null 表示同时重建两个目标"
+          },
+          "all": {
+            "type": "boolean",
+            "default": false,
+            "description": "true = 全量重建；只认布尔 true，\"true\" / 1 按增量处理"
+          }
+        }
+      },
+      "RebuildStartResult": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "const": true },
+          "targets": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RebuildTarget" },
+            "description": "实际启动的目标"
+          },
+          "mode": { "type": "string", "enum": ["all", "inc"] },
+          "message": { "type": "string" }
+        },
+        "required": ["success", "targets", "mode", "message"]
+      },
+      "RebuildStatus": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["idle", "running", "done", "error"],
+            "description": "无缓存记录时返回 { status: \"idle\", current: 0 }"
+          },
+          "current": { "type": "integer", "description": "已处理条数" },
+          "type": { "type": "string", "enum": ["all", "inc"] },
+          "message": { "type": "string", "description": "error 时的错误信息" },
+          "updatedAt": { "type": "integer", "description": "Unix 毫秒时间戳" }
+        },
+        "required": ["status", "current"]
+      },
+      "RebuildLockedError": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiError" },
+          {
+            "type": "object",
+            "properties": {
+              "statusCode": { "type": "integer", "const": 423 },
+              "data": {
+                "allOf": [
+                  { "$ref": "#/components/schemas/RebuildStatus" },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "target": { "$ref": "#/components/schemas/RebuildTarget" }
+                    },
+                    "required": ["target"]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
