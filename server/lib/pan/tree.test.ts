@@ -148,6 +148,62 @@ describe("renderTree", () => {
     expect(output.split("\n").length).toBe(15);
   });
 
+  it("深层嵌套也不能突破全局行数上限（旧实现会输出 17 行）", async () => {
+    // 旧实现里 break 只退出当前层：A1 写满 15 行返回后，A 层继续 push A2，
+    // 根层再 push B，最终 17 行。共享预算修复后必须严格停在 15 行。
+    const tree: Record<string, PanFile[]> = {
+      root: [dir("A", "A"), file("B", "B")],
+      A: [dir("A1", "A1"), dir("A2", "A2")],
+      A1: Array.from({ length: 20 }, (_, i) => file(`f${i}`, `f${i}.mp3`)),
+      A2: [file("a2", "a2.mp3")],
+    };
+    const output = await renderTree({
+      rootId: "root",
+      maxLines: 10,
+      listChildren: async (id) => tree[id] ?? [],
+    });
+    expect(output.split("\n")).toHaveLength(15);
+  });
+
+  it("同层兄弟目录并行发起 listChildren 请求", async () => {
+    const siblingCount = 5;
+    let inFlight = 0;
+    let maxInFlight = 0;
+
+    const output = await renderTree({
+      rootId: "root",
+      listChildren: async (id) => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        // 让所有兄弟请求都有机会同时在飞
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight -= 1;
+
+        if (id === "root") {
+          return Array.from({ length: siblingCount }, (_, i) =>
+            dir(`d${i}`, `d${i}`),
+          );
+        }
+        return [file(`${id}-f`, `${id}.mp3`)];
+      },
+    });
+
+    // 串行实现的最大并发恒为 1
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(output.split("\n")).toEqual([
+      "d0",
+      "└─ d0.mp3",
+      "d1",
+      "└─ d1.mp3",
+      "d2",
+      "└─ d2.mp3",
+      "d3",
+      "└─ d3.mp3",
+      "d4",
+      "└─ d4.mp3",
+    ]);
+  });
+
   it("空目录返回空字符串", async () => {
     const output = await renderTree({
       rootId: "0",
