@@ -2,7 +2,7 @@ import type { OpenAI } from "openai";
 import { dbPool, prisma } from "#server/lib/prisma";
 import { getAiChatClient } from "#server/lib/aiClient";
 import { cutForSearch, buildTsQuery } from "#server/utils/jieba";
-import { PAN_HOST_MAP } from "#server/api/source/search.get";
+import { PAN_FILTER_HOSTS } from "#shared/pan-registry";
 import { Readable } from "stream";
 import { aiRequestQueue } from "#server/utils/queue"; // 引入刚才写的排队机
 import { getAiSearchConfig } from "#server/api/admin/config/ai-search";
@@ -72,8 +72,8 @@ async function searchSourcesForAi(keyword: string, panType: PanFilter = "all") {
   const conditions: string[] = [];
 
   // 网盘渠道过滤
-  const panFilter = panType in PAN_HOST_MAP ? panType : "all";
-  const panHosts = PAN_HOST_MAP[panFilter];
+  const panFilter = panType in PAN_FILTER_HOSTS ? panType : "all";
+  const panHosts = PAN_FILTER_HOSTS[panFilter];
   if (panHosts && panHosts.length > 0) {
     const likeConditions = panHosts.map((host) => {
       baseParams.push(`https://${host}/%`);

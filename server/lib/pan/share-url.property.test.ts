@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
+import { getStorageType } from "#shared/utils";
 import { ALLOWED_HOSTS, normalizeShareUrl, parseShareUrl } from "./share-url";
 
 const RUNS = { numRuns: 500 };
@@ -92,5 +93,47 @@ describe("parseShareUrl 的位置优先不变量", () => {
     const parsed = parseShareUrl(text);
     expect(parsed.type).toBe("xunlei");
     expect(parsed.fid).toBe("VN_aaa-111");
+  });
+});
+
+/**
+ * 判型双实现一致性：`getStorageType`（展示 / 搜索筛选）与
+ * `parseShareUrl`（转存）必须对同一条绝对链接给出同一个网盘类型。
+ * 修复前 `HTTPS://WWW.PAN.BAIDU.COM/s/x` 一侧 baidu、一侧 other。
+ */
+describe("getStorageType 与 parseShareUrl 判型一致", () => {
+  const PAIRS = [
+    ["quark", "https://pan.quark.cn/s/abc123"],
+    ["baidu", "https://pan.baidu.com/s/1AbCdEf"],
+    ["xunlei", "https://pan.xunlei.com/s/VN_abc-123"],
+    ["uc", "https://drive.uc.cn/s/deadbeef"],
+    ["uc", "https://fast.uc.cn/s/deadbeef"],
+  ] as const;
+
+  it("同一批绝对链接两边结论相同", () => {
+    for (const [type, link] of PAIRS) {
+      expect(parseShareUrl(link).type).toBe(type);
+      expect(getStorageType(link)).toBe(type);
+    }
+  });
+
+  it("协议大小写 / host 大小写 / www 变体不改变任一侧结论", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...PAIRS),
+        fc.constantFrom("http://", "HTTP://", "https://", "HTTPS://"),
+        fc.boolean(),
+        fc.boolean(),
+        ([type, link], scheme, upperHost, withWww) => {
+          const rest = link.replace(/^https?:\/\//i, "");
+          const hostPart = rest.split("/")[0] ?? "";
+          const tail = rest.slice(hostPart.length);
+          const variant = `${scheme}${withWww ? "www." : ""}${upperHost ? hostPart.toUpperCase() : hostPart}${tail}`;
+          expect(getStorageType(variant)).toBe(type);
+          expect(parseShareUrl(variant).type).toBe(type);
+        },
+      ),
+      RUNS,
+    );
   });
 });
