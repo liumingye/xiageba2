@@ -55,42 +55,81 @@ export interface RenderTreeOptions {
   maxDepth?: number;
 }
 
+/**
+ * 全局行数预算。
+ *
+ * 旧实现用 `lines.length` 做判断，但 `break` 只退出当前层：深层目录写满后
+ * 返回上层，上层循环会继续 push，最终行数会超过 maxLines + SLACK（实测
+ * maxLines=10 时可达 17 行）。改成共享预算后，任何一层耗尽都会让整棵
+ * 递归立即停下，总行数严格不超过上限。
+ */
+interface WalkBudget {
+  remaining: number;
+}
+
 async function walk(
   listChildren: (parentId: string) => Promise<PanFile[]>,
   parentId: string,
   prefix: string,
   depth: number,
-  lines: string[],
-  maxLines: number,
+  budget: WalkBudget,
   maxDepth: number,
-): Promise<void> {
-  if (depth >= maxDepth) return;
+  /** 本层并行预取到的子项；未预取时回落到 listChildren */
+  prefetched?: Promise<PanFile[]>,
+): Promise<string[]> {
+  if (depth >= maxDepth || budget.remaining <= 0) return [];
 
-  const items = await listChildren(parentId);
+  const items = await (prefetched ?? listChildren(parentId));
+  if (items.length === 0 || budget.remaining <= 0) return [];
 
-  for (let i = 0; i < items.length; i++) {
+  // 兄弟目录并行：先把本层目录的直接子项全部发起请求，渲染仍严格按 items
+  // 顺序进行，因此连接符、缩进、排序与串行 DFS 完全一致，只是 RTT 重叠。
+  //
+  // 只预取前 budget.remaining 个条目：每个条目至少占 1 行，后面的条目不可能
+  // 被渲染到，提前请求纯属浪费网盘配额。
+  const prefetchLimit = Math.min(items.length, budget.remaining);
+  const childListings: (Promise<PanFile[]> | undefined)[] = new Array(
+    items.length,
+  );
+  // 子项位于 depth + 1；达到 maxDepth 的那一层不会再下探，无需预取
+  const mayDescend = depth + 1 < maxDepth;
+  for (let i = 0; mayDescend && i < prefetchLimit; i++) {
+    const item = items[i];
+    if (!item?.isDir) continue;
+    const listing = listChildren(item.id);
+    // 预算可能在本层提前耗尽，未 await 的 rejection 不能变成 unhandledRejection；
+    // 挂一个空 catch 只标记已处理，后续 await 原 promise 仍会正常抛错。
+    listing.catch(() => {});
+    childListings[i] = listing;
+  }
+
+  const lines: string[] = [];
+  for (let i = 0; i < items.length && budget.remaining > 0; i++) {
     const item = items[i];
     if (!item) continue;
 
     const isLast = i === items.length - 1;
     const connector = depth === 0 ? "" : isLast ? "└─ " : "├─ ";
     lines.push(`${prefix}${connector}${item.name}`);
-
-    if (lines.length >= maxLines + LINE_LIMIT_SLACK) break;
+    budget.remaining -= 1;
+    if (budget.remaining <= 0) break;
 
     if (item.isDir) {
       const extension = depth === 0 ? "" : isLast ? "  " : "│  ";
-      await walk(
+      const childLines = await walk(
         listChildren,
         item.id,
         prefix + extension,
         depth + 1,
-        lines,
-        maxLines,
+        budget,
         maxDepth,
+        childListings[i],
       );
+      lines.push(...childLines);
     }
   }
+
+  return lines;
 }
 
 /**
@@ -101,7 +140,16 @@ export async function renderTree(options: RenderTreeOptions): Promise<string> {
   const maxLines = options.maxLines ?? TREE_MAX_LINE;
   const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
 
-  const lines: string[] = [];
-  await walk(listChildren, rootId, "", 0, lines, maxLines, maxDepth);
+  const budget: WalkBudget = {
+    remaining: maxLines + LINE_LIMIT_SLACK,
+  };
+  const lines = await walk(
+    listChildren,
+    rootId,
+    "",
+    0,
+    budget,
+    maxDepth,
+  );
   return lines.join("\n");
 }
