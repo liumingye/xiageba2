@@ -1,5 +1,6 @@
 import { prisma } from "#server/lib/prisma";
 import { clearCategoryNameMapCache } from "#server/lib/categoryCache";
+import { parseOptionalBoolean } from "#server/utils/admin";
 
 export default defineEventHandler(async (event) => {
   if (!event.context.params?.id) {
@@ -19,7 +20,7 @@ export default defineEventHandler(async (event) => {
 
   if (method === "PUT") {
     const body = await readBody(event);
-    const { name, image, sort, isShow } = body;
+    const { name, image, sort, isShow, isShowLatest } = body;
 
     if (!name?.trim()) {
       throw createError({ statusCode: 400, message: "分类名称不能为空" });
@@ -31,6 +32,12 @@ export default defineEventHandler(async (event) => {
     };
     if (sort !== undefined) data.sort = parseInt(sort) || 0;
     if (isShow !== undefined) data.isShow = isShow;
+    if (isShowLatest !== undefined)
+      data.isShowLatest = parseOptionalBoolean(
+        isShowLatest,
+        true,
+        "isShowLatest",
+      );
 
     const category = await prisma.category.update({
       where: { id },

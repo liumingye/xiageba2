@@ -27,6 +27,7 @@ vi.stubGlobal("createError", (o: any) => ({ ...o }));
 const {
   parsePagination,
   paginated,
+  parseOptionalBoolean,
   parseBatchIds,
   createConfigKVHandler,
 } = await import("./admin");
@@ -92,6 +93,29 @@ describe("paginated", () => {
     expect(paginated([], 0, { page: 1, pageSize: 20, skip: 0 }).totalPages).toBe(
       0,
     );
+  });
+});
+
+describe("parseOptionalBoolean", () => {
+  it("缺省时返回 fallback（保持现有线上表现）", () => {
+    expect(parseOptionalBoolean(undefined, true, "isShowLatest")).toBe(true);
+    expect(parseOptionalBoolean(undefined, false, "isShowLatest")).toBe(false);
+  });
+
+  it("显式布尔值原样返回", () => {
+    expect(parseOptionalBoolean(false, true, "isShowLatest")).toBe(false);
+    expect(parseOptionalBoolean(true, false, "isShowLatest")).toBe(true);
+  });
+
+  it("非布尔值拒绝，不把脏值交给 Prisma", () => {
+    for (const bad of ["false", "true", 0, 1, null, {}, []]) {
+      expect(() => parseOptionalBoolean(bad, true, "isShowLatest")).toThrowError(
+        expect.objectContaining({
+          statusCode: 400,
+          message: "isShowLatest 必须是布尔值",
+        }),
+      );
+    }
   });
 });
 

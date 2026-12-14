@@ -19,6 +19,7 @@ interface Category {
   image: string;
   sort: number;
   isShow: boolean;
+  isShowLatest: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -50,6 +51,14 @@ const columns: TableColumn<Category>[] = [
     },
   },
   {
+    id: "isShowLatest",
+    accessorKey: "isShowLatest",
+    header: "最新资源",
+    meta: {
+      class: { th: "text-center w-28", td: "text-center" },
+    },
+  },
+  {
     id: "actions",
     header: "操作",
     meta: {
@@ -69,11 +78,13 @@ const newName = ref("");
 const newImage = ref("");
 const newSort = ref(0);
 const newIsShow = ref(true);
+const newIsShowLatest = ref(true);
 const editId = ref(0);
 const editName = ref("");
 const editImage = ref("");
 const editSort = ref(0);
 const editIsShow = ref(true);
+const editIsShowLatest = ref(true);
 const error = ref("");
 // 新增 / 编辑共用一个提交锁：两段提交都是「写库 → 刷新列表 → 关弹窗」，连点会建出重复分类
 const saving = ref(false);
@@ -115,6 +126,7 @@ const openAddModal = () => {
   newImage.value = "";
   newSort.value = 0;
   newIsShow.value = true;
+  newIsShowLatest.value = true;
   error.value = "";
 };
 
@@ -129,6 +141,7 @@ const openEditModal = (cat: Category) => {
   editImage.value = cat.image;
   editSort.value = cat.sort;
   editIsShow.value = cat.isShow;
+  editIsShowLatest.value = cat.isShowLatest;
   error.value = "";
 };
 
@@ -150,6 +163,7 @@ const addCategory = async () => {
       image: newImage.value,
       sort: newSort.value,
       isShow: newIsShow.value,
+      isShowLatest: newIsShowLatest.value,
     });
     await loadCategories();
     closeAddModal();
@@ -175,6 +189,7 @@ const saveEdit = async () => {
       image: editImage.value,
       sort: editSort.value,
       isShow: editIsShow.value,
+      isShowLatest: editIsShowLatest.value,
     });
     await loadCategories();
     closeEditModal();
@@ -247,6 +262,14 @@ const deleteCategory = async (id: number) => {
           variant="subtle"
         >
           {{ row.original.isShow ? "显示" : "隐藏" }}
+        </UBadge>
+      </template>
+      <template #isShowLatest-cell="{ row }">
+        <UBadge
+          :color="row.original.isShowLatest ? 'success' : 'neutral'"
+          variant="subtle"
+        >
+          {{ row.original.isShowLatest ? "显示" : "隐藏" }}
         </UBadge>
       </template>
       <template #actions-cell="{ row }">
@@ -352,6 +375,7 @@ const deleteCategory = async (id: number) => {
           />
         </div>
         <UCheckbox v-model="newIsShow" label="显示该分类" />
+        <UCheckbox v-model="newIsShowLatest" label="显示最新资源" />
       </div>
     </template>
 
@@ -439,6 +463,7 @@ const deleteCategory = async (id: number) => {
           />
         </div>
         <UCheckbox v-model="editIsShow" label="显示该分类" />
+        <UCheckbox v-model="editIsShowLatest" label="显示最新资源" />
       </div>
     </template>
 
