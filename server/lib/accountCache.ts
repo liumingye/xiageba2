@@ -26,11 +26,6 @@ const cache = createTtlMapCache<number, PanAccount>(async () => {
 }, CACHE_TTL);
 
 /**
- * 获取缓存的账号数据（同步检查）
- */
-export const getAccountCache = () => cache.peek();
-
-/**
  * 清空账号缓存
  */
 export const clearAccountCache = () => cache.clear();
@@ -87,14 +82,6 @@ export const getAllEnabledAccounts = async (): Promise<PanAccount[]> => {
     }
   }
   return result;
-};
-
-/**
- * 获取所有账号（含停用）
- */
-export const getAllAccounts = async (): Promise<PanAccount[]> => {
-  const map = await ensureAndGetFullMap();
-  return Array.from(map.values());
 };
 
 export type { PanAccount };

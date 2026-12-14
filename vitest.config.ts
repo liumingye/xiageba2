@@ -57,5 +57,9 @@ export default defineConfig({
     include: ["**/*.test.ts"],
     // 单测超时：scrypt 等加密测试较慢，给到 15s
     testTimeout: 15_000,
+    // 基准测试（pnpm bench）只扫描 bench 目录，避免与 *.test.ts 混跑
+    benchmark: {
+      include: ["tests/bench/**/*.bench.ts"],
+    },
   },
 });

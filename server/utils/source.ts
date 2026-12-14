@@ -64,12 +64,18 @@ export function getRandomIp(cidr: string) {
   if (!ipStr || !maskStr) throw new Error("CIDR格式错误");
 
   const mask = Number(maskStr);
+  if (!Number.isInteger(mask) || mask < 0 || mask > 32) {
+    throw new Error("CIDR格式错误");
+  }
+
   const ipNum = ipToNum(ipStr);
   const hostBits = 32 - mask;
-  const hostMax = (1 << hostBits) - 1;
+  // ⚠️ 不能用 (1 << hostBits)：JS 位移按 32 取模，mask=0 时 1<<32 === 1，
+  //    hostMax 变成 0，随机主机位恒为 0 → 永远返回网段基准地址（如 0.0.0.0）。
+  const hostMax = 2 ** hostBits - 1;
   // 随机主机位
   const randomHost = Math.floor(Math.random() * (hostMax + 1));
-  const randomIpNum = ipNum | randomHost;
+  const randomIpNum = (ipNum | randomHost) >>> 0;
   return numToIp(randomIpNum);
 }
 
@@ -107,9 +113,9 @@ export const truncateString = (str: string, maxLine = 150, ellipsis = "") => {
   // 按换行符切分成数组
   const lines = str.split(/\r?\n/);
 
-  // 如果实际行数超过了最大行数限制
-  if (lines.length >= maxLine) {
-    // 根据 greaterThan 决定截取的终点
+  // 必须「超过」才截断：恰好 maxLine 行时内容完整，追加省略号会造成
+  // 「明明没截断却显示已截断」的误导（且改变 buildSourceSearchTokens 的入库文本）。
+  if (lines.length > maxLine) {
     const truncatedLines = lines.slice(0, Math.max(0, maxLine));
 
     // 如果截取后还有内容，在最后一行末尾拼接省略号

@@ -91,6 +91,9 @@ const categories = ref<Category[]>([]);
 const categoryNameMap = computed<Record<number, string>>(() =>
   Object.fromEntries(categories.value.map((cat) => [cat.id, cat.name])),
 );
+// 资源的 cid 可能为空（未分类），这里统一兜底成 "-"，避免用 undefined 做索引
+const categoryLabel = (cid?: number): string =>
+  (cid === undefined ? undefined : categoryNameMap.value[cid]) || "-";
 const currentPage = ref(1);
 const totalPages = ref(1);
 const total = ref(0);
@@ -890,7 +893,7 @@ function onContextmenu(_e: Event, row: TableRow<Source>) {
             </NuxtLink>
           </template>
           <template #category-cell="{ row }">
-            {{ categoryNameMap[row.original.cid] || "-" }}
+            {{ categoryLabel(row.original.cid) }}
           </template>
           <template #url-cell="{ row }">
             <a
