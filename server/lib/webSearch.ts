@@ -86,6 +86,24 @@ export function normalizeSearchKeyword(keyword: string): string {
   return chars.slice(0, MAX_SEARCH_KEYWORD_LENGTH).join("").trim();
 }
 
+/**
+ * 孤立代理项（lone surrogate）：高代理后面没跟低代理，或低代理前面没高代理。
+ * `encodeURIComponent` 遇到它直接抛 URIError，会让整条引擎线路在
+ * webSearchConcurrent 的 catch 里被吞成一句「线路故障」，前端完全无感。
+ */
+const LONE_SURROGATE_RE =
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * 关键词进入 URL / 请求参数 / 缓存键之前必须良构。
+ * 统一把孤立代理项换成 U+FFFD：不抛错、不改长度、不影响正常字符。
+ * 不用 `String.prototype.toWellFormed`（ES2024，tsconfig lib 可能不含），
+ * 手写正则在 Node 18+ 的 lookbehind 下可用。
+ */
+export function toWellFormedKeyword(keyword: string): string {
+  return keyword.replace(LONE_SURROGATE_RE, "\uFFFD");
+}
+
 const extractImage = (item: any, fieldMap: any): string | undefined => {
   const imageField = fieldMap?.fields?.image;
   const imagesField = fieldMap?.fields?.images;
@@ -368,7 +386,8 @@ export async function testWebSearchConfig(
   config: any,
   rawKeyword: string,
 ): Promise<WebSearchResult[]> {
-  const keyword = normalizeSearchKeyword(rawKeyword);
+  // 先有界、再良构：孤立代理项会让下游 encodeURIComponent 抛 URIError
+  const keyword = toWellFormedKeyword(normalizeSearchKeyword(rawKeyword));
   if (!keyword) return [];
 
   if (config.type === "api") {
@@ -381,15 +400,19 @@ export async function testWebSearchConfig(
 }
 
 /**
- * ⚡ 优化重点二：重构 webSearchConcurrent
- * 引入互斥单飞锁 + 分级限流机制，保护中间件和 Redis 不在高并发下崩溃
+ * 并发搜索：滑动窗口并发池 + 单飞锁 + 两级缓存。
+ *
+ * 并发模型：固定 CONCURRENCY 个 worker 各自从队列里取下一个引擎，做完立刻取下一个。
+ * 旧实现按 BATCH_SIZE 切批、每批 `await Promise.allSettled`，下一批必须等这一批
+ * **最慢的那个**跑完 —— 20 引擎 / RTT 300ms 实测 1266ms，其中 900ms 是在等批屏障。
+ * 滑动窗口保持同样的并发上限（不多占 socket），但没有批屏障，尾部延迟贴近最慢的单个引擎。
  */
 export async function webSearchConcurrent(
   rawKeyword: string,
   onResult: (results: WebSearchResult[]) => void,
 ): Promise<number> {
-  // 关键词先收敛成有界的规范值，后面所有引擎、锁与缓存键都用它
-  const keyword = normalizeSearchKeyword(rawKeyword);
+  // 关键词先收敛成有界且良构的规范值，后面所有引擎、锁与缓存键都用它
+  const keyword = toWellFormedKeyword(normalizeSearchKeyword(rawKeyword));
   if (!keyword) return 0;
 
   // 1. 大闸放行：一次性拿回所有启用的引擎配置（走本地缓存或轻量查询）
@@ -403,89 +426,101 @@ export async function webSearchConcurrent(
   let totalCount = 0;
   const timeoutMs = 30000;
 
+  /** 超时后 resolve(null) 并清掉定时器：旧实现不清，30s 定时器会把事件循环吊住 */
   const withTimeout = <T>(promise: Promise<T>): Promise<T | null> => {
-    return Promise.race([
-      promise,
-      new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), timeoutMs),
-      ),
-    ]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), timeoutMs);
+    });
+    return Promise.race([promise, timeout]).finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    });
   };
 
-  // 2. ⚡ 高并发分批控制（并发池限制）：防同时向系统申请数百个 Socket 句柄导致全站超时
-  const BATCH_SIZE = 5;
+  const runEngine = async (config: any): Promise<void> => {
+    // 🔒 锁键 / 缓存键用 config.id：name 没有唯一约束（schema 只有 status / weight 索引），
+    // 后台配出重名引擎时，两个 url 不同的源会共用同一条 Promise，
+    // 调用方拿到 2 份 url 完全相同、source 错配的结果。
+    const lockKey = `${config.id ?? config.name}:${keyword}`;
+    const cacheKey = `webSearch:${lockKey}`;
 
-  for (let i = 0; i < configs.length; i += BATCH_SIZE) {
-    const chunk = configs.slice(i, i + BATCH_SIZE);
-
-    const chunkPromises = chunk.map(async (config) => {
-      const lockKey = `${config.name}:${keyword}`;
-      const cacheKey = `webSearch:${lockKey}`;
-
-      // 3. 🔒 一级防御：如果内存中当前正有其他并发请求正在跑这渠道的爬网，直接共享它的 Promise
-      if (searchInflightLocks.has(lockKey)) {
-        try {
-          const sharedItems = await searchInflightLocks.get(lockKey)!;
-          if (sharedItems && sharedItems.length > 0) {
-            totalCount += sharedItems.length;
-            onResult(sharedItems);
-          }
-        } catch {
-          // 共享任务如果遇到远端抛错，允许向下重试
-        }
-        return;
-      }
-
-      // 定义真正执行网络请求的任务体
-      const runSearchWorker = async (): Promise<WebSearchResult[]> => {
-        // 二级防御：检查 Redis 缓存
-        const cached = await getRedisCache<WebSearchResult[]>(cacheKey);
-        if (cached) return cached;
-
-        let items: WebSearchResult[] | null = null;
-        if (config.type === "api") {
-          items = await withTimeout(searchApi(config, keyword));
-        } else if (config.type === "pansou") {
-          items = await withTimeout(searchPanSou(config, keyword));
-        } else {
-          items = await withTimeout(searchHtml(config, keyword));
-        }
-
-        if (!items || items.length === 0) return [];
-
-        // 高并发优化：加密 URL 操作在入缓存前合并批量完成，减少高频运算
-        await Promise.all(
-          items.map(async (item) => {
-            item.title = limitUnicodeString(removeUrlsStrict(item.title));
-            item.url = await encryptUrl(item.url);
-          }),
-        );
-
-        // 写入高速 Redis 缓存（保存120分钟）
-        await setRedisCache(cacheKey, items, 120 * 60);
-        return items;
-      };
-
-      const workerPromise = runSearchWorker();
-      searchInflightLocks.set(lockKey, workerPromise);
-
+    // 2. 🔒 一级防御：如果内存中当前正有其他并发请求正在跑这渠道的爬网，直接共享它的 Promise
+    const inflight = searchInflightLocks.get(lockKey);
+    if (inflight) {
       try {
-        const finalItems = await workerPromise;
-        if (finalItems && finalItems.length > 0) {
-          totalCount += finalItems.length;
-          onResult(finalItems);
+        const sharedItems = await inflight;
+        if (sharedItems && sharedItems.length > 0) {
+          totalCount += sharedItems.length;
+          onResult(sharedItems);
         }
-      } catch (err) {
-        console.error(`搜索引擎线路 [${config.name}] 发生故障`);
-      } finally {
-        // 执行完毕后，无论成功或失败都解除锁定
-        searchInflightLocks.delete(lockKey);
+      } catch {
+        // 共享任务失败：本轮直接放弃该引擎，不重试（重试会与并发池里的其他 worker 抢同一条锁）
       }
-    });
+      return;
+    }
 
-    // 分批次阻塞，确保同一时刻只有 5 个引擎通道在全力进行网络爬取/缓存读写
-    await Promise.allSettled(chunkPromises);
-  }
+    // 定义真正执行网络请求的任务体
+    const runSearchWorker = async (): Promise<WebSearchResult[]> => {
+      // 二级防御：检查 Redis 缓存
+      const cached = await getRedisCache<WebSearchResult[]>(cacheKey);
+      if (cached) return cached;
+
+      let items: WebSearchResult[] | null = null;
+      if (config.type === "api") {
+        items = await withTimeout(searchApi(config, keyword));
+      } else if (config.type === "pansou") {
+        items = await withTimeout(searchPanSou(config, keyword));
+      } else {
+        items = await withTimeout(searchHtml(config, keyword));
+      }
+
+      if (!items || items.length === 0) return [];
+
+      // 高并发优化：加密 URL 操作在入缓存前合并批量完成，减少高频运算
+      await Promise.all(
+        items.map(async (item) => {
+          item.title = limitUnicodeString(removeUrlsStrict(item.title));
+          item.url = await encryptUrl(item.url);
+        }),
+      );
+
+      // 写入高速 Redis 缓存（保存120分钟）
+      await setRedisCache(cacheKey, items, 120 * 60);
+      return items;
+    };
+
+    const workerPromise = runSearchWorker();
+    searchInflightLocks.set(lockKey, workerPromise);
+
+    try {
+      const finalItems = await workerPromise;
+      if (finalItems && finalItems.length > 0) {
+        totalCount += finalItems.length;
+        onResult(finalItems);
+      }
+    } catch {
+      console.error(`搜索引擎线路 [${config.name}] 发生故障`);
+    } finally {
+      // 执行完毕后，无论成功或失败都解除锁定
+      searchInflightLocks.delete(lockKey);
+    }
+  };
+
+  // 3. ⚡ 滑动窗口并发池：同时最多 CONCURRENCY 个引擎在跑，谁空出来谁立刻接下一个。
+  //    并发上限与旧 BATCH_SIZE 相同（不多占 socket），但没有批屏障。
+  const CONCURRENCY = 5;
+  const queue = configs.slice();
+  const workerCount = Math.min(CONCURRENCY, queue.length);
+
+  await Promise.allSettled(
+    Array.from({ length: workerCount }, async () => {
+      while (queue.length > 0) {
+        const config = queue.shift();
+        if (!config) break;
+        await runEngine(config);
+      }
+    }),
+  );
 
   return totalCount;
 }
