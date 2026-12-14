@@ -85,7 +85,10 @@ export const FALLBACK_SCOPE = "other";
 export const normalizePath = (path: string): string => {
   const withoutHash = (path || "/").split("#")[0] ?? "";
   const clean = withoutHash.split("?")[0] ?? "";
-  return clean.replace(/\/+$/, "") || "/";
+  // 相对路径（如 "music/abc"）补前导斜杠，否则前缀匹配会直接落到兜底 other，
+  // 后台勾选「音乐页禁止收录」对这类路径不生效。
+  const absolute = clean.startsWith("/") ? clean : `/${clean}`;
+  return absolute.replace(/\/+$/, "") || "/";
 };
 
 /** 路径所属的页面范围；未命中具体范围时返回兜底范围 */

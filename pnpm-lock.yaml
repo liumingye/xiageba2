@@ -141,6 +141,9 @@ importers:
       autoprefixer:
         specifier: ^10.6.1
         version: 10.7.0(postcss@8.5.33)
+      fast-check:
+        specifier: 3.23.2
+        version: 3.23.2
       postcss-preset-env:
         specifier: ^11.6.3
         version: 11.6.3(postcss@8.5.33)

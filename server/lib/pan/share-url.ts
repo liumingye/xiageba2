@@ -54,11 +54,14 @@ const SHARE_RULES: ShareRule[] = [
 /** 需要借助各 SDK 自带解析器的网盘（URL 形态多，正则维护不划算） */
 const SDK_PARSERS: {
   type: PanType;
+  /** 用于在混合文本里定位该网盘链接的位置（判型依据是位置，不是规则表顺序） */
+  hostPattern: RegExp;
   detect: (url: string) => boolean;
   parse: (url: string) => { fid: string; passcode: string } | null;
 }[] = [
   {
     type: "guangya",
+    hostPattern: /guangyapan\.com/i,
     detect: isGuangyaURL,
     parse: (url) => {
       const parsed = parseGuangyaShareURL(url);
@@ -69,6 +72,7 @@ const SDK_PARSERS: {
   },
   {
     type: "c139",
+    hostPattern: /(?:cai)?yun\.139\.com/i,
     detect: isC139URL,
     parse: (url) => {
       const parsed = parseC139ShareURL(url);
@@ -79,31 +83,67 @@ const SDK_PARSERS: {
   },
 ];
 
+interface Candidate {
+  /** 链接在文本中的起始位置，越小越优先 */
+  index: number;
+  /** 同位置时的稳定次序（规则表在前，SDK 解析器在后） */
+  order: number;
+  type: PanType;
+  fid: string;
+  passcode?: string;
+}
+
 /**
- * 解析分享链接，识别网盘类型并提取 fid 和提取码
+ * 解析分享链接，识别网盘类型并提取 fid 和提取码。
+ *
+ * **判型依据是「链接位置」，不是规则表顺序**：把所有规则与 SDK 解析器的
+ * 命中收集成候选，再按 match.index 取最靠前的那个。
+ * 改回「先命中先返回」会让「迅雷链接 + 夸克链接」的混合文本判错类型并取错 fid。
  */
 export function parseShareUrl(url: string): ParsedShare {
-  for (const rule of SHARE_RULES) {
+  const candidates: Candidate[] = [];
+
+  SHARE_RULES.forEach((rule, order) => {
     const match = url.match(rule.pattern);
-    if (match && match[1]) {
-      return {
+    if (match?.[1]) {
+      candidates.push({
+        index: match.index ?? 0,
+        order,
         type: rule.type,
         fid: rule.toFid ? rule.toFid(match[1]) : match[1],
-        passcode: extractPasscode(url),
-        url,
-      };
+      });
     }
-  }
+  });
 
-  for (const parser of SDK_PARSERS) {
-    if (!parser.detect(url)) continue;
+  SDK_PARSERS.forEach((parser, i) => {
+    const index = url.search(parser.hostPattern);
+    if (index < 0 || !parser.detect(url)) return;
     const parsed = parser.parse(url);
     if (parsed) {
-      return { type: parser.type, ...parsed, url };
+      candidates.push({
+        index,
+        order: SHARE_RULES.length + i,
+        type: parser.type,
+        fid: parsed.fid,
+        passcode: parsed.passcode,
+      });
     }
+  });
+
+  if (candidates.length === 0) {
+    return { type: "unknown", fid: "", passcode: "", url };
   }
 
-  return { type: "unknown", fid: "", passcode: "", url };
+  const best = candidates.reduce((a, b) =>
+    b.index < a.index || (b.index === a.index && b.order < a.order) ? b : a,
+  );
+
+  return {
+    type: best.type,
+    fid: best.fid,
+    passcode: best.passcode ?? extractPasscode(url),
+    url,
+  };
 }
 
 /**

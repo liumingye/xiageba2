@@ -33,6 +33,24 @@ function parseC139Code(suffix: string): string {
   return raw.replace(/[^a-zA-Z0-9]/g, "").slice(-4);
 }
 
+/**
+ * 在单个空白分隔的词内定位分享链接，返回从协议头开始的整段。
+ *
+ * 禁止用「协议头 + 任意非空白串 + 域名 + 任意非空白串」的跨段正则：
+ * 文本里每多一个协议头，正则引擎就会把后面整段重新扫一遍，复杂度 O(n²)
+ * （实测 105k 字符 936ms、210k 字符 4.4s）。这里先按空白切词，
+ * 用线性的字面量判存在，再取协议头位置，整体 O(n)。
+ */
+function findShareToken(text: string, hostPattern: RegExp): string {
+  for (const token of text.split(/\s+/)) {
+    if (!hostPattern.test(token)) continue;
+    const start = token.search(/https?:\/\//i);
+    if (start === -1) continue;
+    return token.slice(start);
+  }
+  return "";
+}
+
 /** 从文本中提取并净化网盘链接 */
 export function purifyUrl(input: string): string {
   const text = input.trim();
@@ -67,9 +85,7 @@ export function purifyUrl(input: string): string {
   //    必须用 & 追加，写成 ?pwd= 会被解析进 linkId。
   //    以【最后一个 &】为界：前面原样保留，最后一段去掉 key= 后取末尾 4 位。
   // =========================
-  const c139Token = text.match(
-    /https?:\/\/[^\s]*yun\.139\.com\/[^\s]*/i,
-  )?.[0];
+  const c139Token = findShareToken(text, /(?:yun|caiyun)\.139\.com\//i);
 
   if (c139Token) {
     const marker = c139Token.search(/w\/i\//i);

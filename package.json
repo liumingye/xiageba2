@@ -60,6 +60,7 @@
     "@types/qrcode": "^1.5.5",
     "@vite-pwa/nuxt": "^1.1.1",
     "autoprefixer": "^10.6.1",
+    "fast-check": "3.23.2",
     "postcss-preset-env": "^11.6.3",
     "terser": "^5.51.4",
     "typescript": "^6.0.3",
