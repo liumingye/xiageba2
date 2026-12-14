@@ -1,18 +1,7 @@
-export type PanFilter =
-  | "all"
-  | "quark"
-  | "baidu"
-  | "xunlei"
-  | "uc"
-  | "guangya"
-  | "ali"
-  | "189"
-  | "139"
-  | "123"
-  | "115"
-  | "pikpak"
-  | "magnet"
-  | "other";
+import { getPanTypeByHost } from "#shared/pan-registry";
+import type { PanFilter } from "#shared/pan-registry";
+
+export type { PanFilter } from "#shared/pan-registry";
 
 export type PanFilterFriend =
   | "夸克网盘"
@@ -44,57 +33,59 @@ export type PanFilterFriendShort =
   | "磁力"
   | "其他";
 
-// 将映射关系抽离到静态对象中，查询时间复杂度为 O(1) 且更易维护
-const STORAGE_HOST_MAP: Record<string, PanFilter> = {
-  "pan.quark.cn": "quark",
-  "pan.baidu.com": "baidu",
-  "pan.xunlei.com": "xunlei",
-  "fast.uc.cn": "uc",
-  "drive.uc.cn": "uc",
-  "guangyapan.com": "guangya",
-  "www.guangyapan.com": "guangya",
-  "alipan.com": "ali",
-  "aliyundrive.com": "ali",
-  "cloud.189.cn": "189",
-  "ecloud.189.cn": "189",
-  "yun.139.com": "139",
-  "caiyun.139.com": "139",
-  "123684.com": "123",
-  "123865.com": "123",
-  "123912.com": "123",
-  "123pan.com": "123",
-  "123pan.cn": "123",
-  "115.com": "115",
-  "115cdn.com": "115",
-  "toapp.mypikpak.com": "pikpak",
-};
+/**
+ * 宽松解析 URL 的 host 与协议。
+ *
+ * 判型必须和 `parseShareUrl`（正则匹配原文）对同一串链接给出一致结论，
+ * 而 `new URL()` 有两处会误判：
+ *  - 自定义协议被写成 `pan.baidu.com:8080/s/x` 这种形态时，`pan.baidu.com`
+ *    被当成协议名、hostname 为空；
+ *  - 无协议链接（`pan.baidu.com/s/x`）直接抛错。
+ * 所以先按原样解析，拿不到 host 且不是 magnet 时再补 `https://` 重试。
+ */
+function resolveUrlParts(
+  input: string,
+): { host: string; protocol: string } | null {
+  const text = input.trim();
+  if (!text) return null;
 
-export const getStorageType = (url: string): PanFilter => {
-  if (!url) return "other";
+  let parsed: URL | null = null;
+  try {
+    parsed = new URL(text);
+  } catch {
+    parsed = null;
+  }
 
-  url = url.replace("www.", "");
+  if (parsed?.hostname) {
+    return { host: parsed.hostname, protocol: parsed.protocol.toLowerCase() };
+  }
+  if (parsed?.protocol.toLowerCase() === "magnet:") {
+    return { host: "", protocol: "magnet:" };
+  }
 
   try {
-    // 1. trim() 去除前后空格
-    const urlObj = new URL(url.trim());
-
-    // 2. hostname 统一转为小写，杜绝大小写绕过或不匹配隐患
-    const host = urlObj.hostname.toLowerCase();
-
-    // 3. 精准匹配
-    if (host in STORAGE_HOST_MAP) {
-      return STORAGE_HOST_MAP[host] ?? "other";
+    const withScheme = new URL(`https://${text.replace(/^\/+/, "")}`);
+    if (withScheme.hostname) {
+      return { host: withScheme.hostname, protocol: "https:" };
     }
-
-    if (urlObj.protocol.toLowerCase() === "magnet:") return "magnet";
-
-    if (host.endsWith("share.123pan.cn")) return "123";
-
-    return "other";
   } catch {
-    // 捕获 new URL() 在传入非法字符串时的解析错误
-    return "other";
+    // 落到下面按「无法识别」处理
   }
+
+  return parsed
+    ? { host: "", protocol: parsed.protocol.toLowerCase() }
+    : null;
+}
+
+export const getStorageType = (url: string): PanFilter => {
+  if (!url?.trim()) return "other";
+
+  const parts = resolveUrlParts(url);
+  if (!parts) return "other";
+  if (parts.protocol === "magnet:") return "magnet";
+
+  // host 的大小写、www. 前缀统一在 registry 里归一，判型与搜索筛选共用同一张 host 表
+  return getPanTypeByHost(parts.host) ?? "other";
 };
 
 const map: Partial<Record<PanFilter, PanFilterFriend>> = {

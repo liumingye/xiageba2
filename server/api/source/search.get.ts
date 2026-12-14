@@ -1,6 +1,7 @@
 import { analyzeQuery } from "#server/utils/jieba";
 import { getStorageType } from "#shared/utils";
 import type { PanFilter } from "#shared/utils";
+import { PAN_FILTER_HOSTS } from "#shared/pan-registry";
 import { truncateString } from "#server/utils/source";
 import { TREE_MAX_LINE } from "#server/lib/const";
 import {
@@ -26,17 +27,6 @@ const TIME_FILTER_MAP: Record<TimeFilter, number> = {
   week: 7,
   month: 30,
   year: 365,
-};
-
-export const PAN_HOST_MAP: Partial<Record<PanFilter, string[]>> = {
-  all: [],
-  quark: ["pan.quark.cn"],
-  baidu: ["pan.baidu.com"],
-  xunlei: ["pan.xunlei.com"],
-  uc: ["fast.uc.cn", "drive.uc.cn"],
-  ali: ["www.alipan.com", "www.aliyundrive.com"],
-  guangya: ["www.guangyapan.com", "guangyapan.com"],
-  139: ["yun.139.com", "caiyun.139.com"],
 };
 
 export default defineCachedEventHandler(
@@ -65,7 +55,7 @@ export default defineCachedEventHandler(
     const timeVal = String(query.time || "");
     const panFilter = (query.pan || "all") as PanFilter;
 
-    if (!(panFilter in PAN_HOST_MAP)) {
+    if (!(panFilter in PAN_FILTER_HOSTS)) {
       return {
         data: [],
         total: 0,
@@ -158,7 +148,7 @@ export default defineCachedEventHandler(
     }
 
     // 网盘类型筛选（多个 host 用 OR 展开，避免数组参数被模板展开成 IN 列表）
-    const panHosts = PAN_HOST_MAP[panFilter];
+    const panHosts = PAN_FILTER_HOSTS[panFilter];
     if (panHosts && panHosts.length > 0) {
       const hostMatches = panHosts.map(
         (host) =>
