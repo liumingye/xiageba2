@@ -67,7 +67,6 @@ interface CategoryWithLatest {
     name: string;
     image: string;
     sort: number;
-    isShowLatest: boolean;
     latest: CategoryLatestItem[];
   }[];
 }
@@ -550,10 +549,7 @@ const goToBangumiSearch = async (item: BangumiItem) => {
               </div>
             </NuxtLink>
 
-            <div
-              v-if="cat.isShowLatest"
-              class="space-y-1.5 pb-3 border-b border-default"
-            >
+            <div class="space-y-1.5 pb-3 border-b border-default">
               <div v-if="cat.latest.length === 0" class="text-sm text-muted">
                 暂无资源
               </div>
