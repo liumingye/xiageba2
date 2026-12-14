@@ -81,6 +81,49 @@ const saving = ref(false);
 const showAddCoverPicker = ref(false);
 const showEditCoverPicker = ref(false);
 
+// 首页「最新资源」卡片的全局开关，存 Config KV（伪分类没有数据库记录）
+const showLatest = ref(true);
+const showLatestLoading = ref(false);
+const showLatestSaving = ref(false);
+
+const loadShowLatest = async () => {
+  showLatestLoading.value = true;
+  try {
+    const data = await get("/api/admin/config/category");
+    // 配置缺失 / 空串表示沿用历史默认：显示
+    showLatest.value = data.data?.category_show_latest !== "false";
+  } finally {
+    showLatestLoading.value = false;
+  }
+};
+
+const updateShowLatest = async (value: boolean) => {
+  if (showLatestSaving.value) return;
+  const previous = showLatest.value;
+  showLatest.value = value;
+  showLatestSaving.value = true;
+  try {
+    await post("/api/admin/config/category", {
+      category_show_latest: value,
+    });
+    toast.add({
+      title: value ? "首页已显示最新资源卡片" : "首页已隐藏最新资源卡片",
+      icon: "i-lucide-check",
+      color: "success",
+    });
+  } catch (e) {
+    // 保存失败回滚开关，避免界面与线上状态不一致
+    showLatest.value = previous;
+    toast.add({
+      title: getApiErrorMessage(e, "保存失败"),
+      icon: "i-lucide-x",
+      color: "error",
+    });
+  } finally {
+    showLatestSaving.value = false;
+  }
+};
+
 const handleAddCoverPicked = (url: string) => {
   newImage.value = url;
   showAddCoverPicker.value = false;
@@ -101,7 +144,7 @@ const loadCategories = async () => {
 };
 
 onMounted(async () => {
-  await loadCategories();
+  await Promise.all([loadCategories(), loadShowLatest()]);
 });
 
 const goToPage = (page: number) => {
@@ -202,11 +245,21 @@ const deleteCategory = async (id: number) => {
 </script>
 
 <template>
-  <div class="flex items-center justify-between mb-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
     <h2 class="text-lg font-medium">分类管理</h2>
-    <UButton color="primary" icon="i-lucide-plus" @click="openAddModal">
-      添加分类
-    </UButton>
+    <div class="flex items-center gap-4">
+      <label class="flex items-center gap-2 text-sm">
+        <USwitch
+          :model-value="showLatest"
+          :disabled="showLatestLoading || showLatestSaving"
+          @update:model-value="updateShowLatest"
+        />
+        <span>显示最新资源</span>
+      </label>
+      <UButton color="primary" icon="i-lucide-plus" @click="openAddModal">
+        添加分类
+      </UButton>
+    </div>
   </div>
 
   <UCard
