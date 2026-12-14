@@ -1,4 +1,5 @@
 import { dbPool, prisma } from "#server/lib/prisma";
+import { getConfigValue } from "#server/lib/configCache";
 import { getStorageType } from "#shared/utils";
 import { LATEST_PER_CATEGORY } from "#server/lib/category/pagination";
 
@@ -62,9 +63,10 @@ export default defineCachedEventHandler(
       return { data: await listCategories() };
     }
 
-    const [categories, { rows }] = await Promise.all([
+    const [categories, { rows }, showLatest] = await Promise.all([
       listCategories(),
       dbPool.query<LatestRow>(LATEST_SQL, [LATEST_PER_CATEGORY]),
+      getConfigValue("category_show_latest"),
     ]);
 
     const grouped = new Map<number, { id: string; title: string; type: string; createdAt: Date }[]>();
@@ -84,14 +86,18 @@ export default defineCachedEventHandler(
       latest: grouped.get(cat.id) ?? [],
     }));
 
-    // 在最前面插入"最新资源"（不按分类筛选，全局最新 13 条）
-    data.unshift({
-      id: 0,
-      name: "最新资源",
-      image: "",
-      sort: -1,
-      latest: grouped.get(0) ?? [],
-    } as any);
+    // 在最前面插入"最新资源"（不按分类筛选，全局最新 13 条）。
+    // 后台分类管理的「显示最新资源」开关写 category_show_latest；
+    // 键不存在 / 空串按显示处理，保持历史默认行为。
+    if (showLatest !== "false") {
+      data.unshift({
+        id: 0,
+        name: "最新资源",
+        image: "",
+        sort: -1,
+        latest: grouped.get(0) ?? [],
+      } as any);
+    }
 
     return { data };
   },
