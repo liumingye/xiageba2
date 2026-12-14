@@ -56,25 +56,6 @@ export const paginated = <T>(
 });
 
 /**
- * 解析可选的布尔入参：缺省时用 fallback，显式传入时必须是真正的 boolean。
- *
- * 不能直接用 `value || fallback`：字符串 "false"、数字 0 之类的脏值会被当成
- * truthy 或静默改写；也不能把非布尔值交给 Prisma，运行时会抛 500。
- * label 用于错误文案，如「isShowLatest」。
- */
-export const parseOptionalBoolean = (
-  value: unknown,
-  fallback: boolean,
-  label: string,
-): boolean => {
-  if (value === undefined) return fallback;
-  if (typeof value !== "boolean") {
-    throw createError({ statusCode: 400, message: `${label} 必须是布尔值` });
-  }
-  return value;
-};
-
-/**
  * 批量操作入参校验：非空数组、不超上限、过滤非法 id 并去重。
  * label 用于错误文案，如「音乐」「资源」。
  */

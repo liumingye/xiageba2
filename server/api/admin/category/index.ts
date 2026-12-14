@@ -1,10 +1,6 @@
 import { prisma } from "#server/lib/prisma";
 import { clearCategoryNameMapCache } from "#server/lib/categoryCache";
-import {
-  paginated,
-  parseOptionalBoolean,
-  parsePagination,
-} from "#server/utils/admin";
+import { paginated, parsePagination } from "#server/utils/admin";
 
 export default defineEventHandler(async (event) => {
   const method = event.method;
@@ -27,7 +23,7 @@ export default defineEventHandler(async (event) => {
 
   if (method === "POST") {
     const body = await readBody(event);
-    const { name, image, sort, isShow, isShowLatest } = body;
+    const { name, image, sort, isShow } = body;
 
     if (!name?.trim()) {
       throw createError({ statusCode: 400, message: "分类名称不能为空" });
@@ -39,11 +35,6 @@ export default defineEventHandler(async (event) => {
         image: image || "",
         sort: sort ? parseInt(sort) || 0 : 0,
         isShow: isShow !== undefined ? isShow : true,
-        isShowLatest: parseOptionalBoolean(
-          isShowLatest,
-          true,
-          "isShowLatest",
-        ),
       },
     });
 

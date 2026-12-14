@@ -26,7 +26,7 @@ CROSS JOIN LATERAL (
   ORDER BY "createdAt" DESC
   LIMIT $1
 ) s
-WHERE c."isShow" = true AND c."isShowLatest" = true
+WHERE c."isShow" = true
 
 UNION ALL
 
@@ -50,7 +50,7 @@ interface LatestRow {
 const listCategories = () =>
   prisma.category.findMany({
     where: { isShow: true },
-    select: { id: true, name: true, image: true, isShowLatest: true },
+    select: { id: true, name: true, image: true },
     orderBy: [{ sort: "asc" }, { id: "asc" }],
   });
 
@@ -90,8 +90,6 @@ export default defineCachedEventHandler(
       name: "最新资源",
       image: "",
       sort: -1,
-      // 伪分类没有数据库记录，始终展示全局最新资源
-      isShowLatest: true,
       latest: grouped.get(0) ?? [],
     } as any);
 

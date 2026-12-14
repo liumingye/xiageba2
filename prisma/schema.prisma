@@ -61,15 +61,13 @@ model Music {
 }
 
 model Category {
-  id           Int       @id @default(autoincrement())
-  name         String    @db.VarChar(255)
-  image        String    @default("") @db.VarChar(2048)
-  sort         Int       @default(0) @db.SmallInt
-  isShow       Boolean   @default(true)
-  /// 首页分类卡片是否展示该分类的最新资源列表；默认 true 保持原有线上表现
-  isShowLatest Boolean   @default(true)
-  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime? @updatedAt @db.Timestamptz(3)
+  id        Int       @id @default(autoincrement())
+  name      String    @db.VarChar(255)
+  image     String    @default("") @db.VarChar(2048)
+  sort      Int       @default(0) @db.SmallInt
+  isShow    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime? @updatedAt @db.Timestamptz(3)
 
   @@index([sort])
 }
