@@ -41,11 +41,6 @@ export const APP_UPDATE_STRATEGY_OPTIONS: {
   { label: "WGT 热更新", value: 3 },
 ];
 
-/** 更新策略文案（前台展示用） */
-export const appUpdateStrategyLabel = (strategy: AppUpdateStrategy): string =>
-  APP_UPDATE_STRATEGY_OPTIONS.find((o) => o.value === strategy)?.label ||
-  "不更新";
-
 /** 空配置骨架 */
 export const emptyAppConfig = (): AppDownloadConfig => ({
   versionName: "",
