@@ -1,7 +1,6 @@
 // https://github.com/Binaryify/NeteaseCloudMusicApi/blob/master/util/crypto.js
 import {
   createCipheriv,
-  createDecipheriv,
   publicEncrypt,
   randomBytes,
   createHash,
@@ -9,7 +8,6 @@ import {
 } from "crypto";
 const iv = Buffer.from("0102030405060708");
 const presetKey = Buffer.from("0CoJUm6Qyw8W8jud");
-const linuxapiKey = Buffer.from("rFgB&h#%2?^eDg:Q");
 const base62 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const publicKey =
   "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDgtQn2JZ34ZC28NWYpAUd98iZ37BUrX/aKzmFbt7clFSs6sXqHauqKWqdtLkF2KexO40H1YTX8z2lSgBBOAxLsvaklV8k4cBFK9snQXE9/DDaFt6Rr7iVZMldczhC0JNgTz+SHXT6CBHuX3e9SdB1Ua44oncaTWz7OBGLbCiK45wIDAQAB\n-----END PUBLIC KEY-----";
@@ -25,16 +23,6 @@ const aesEncrypt = (
 ): Buffer => {
   const cipher = createCipheriv(mode, key, iv);
   return Buffer.concat([cipher.update(buffer), cipher.final()]);
-};
-
-const aesDecrypt = function (
-  cipherBuffer: Buffer,
-  mode: string,
-  key: CipherKeyInput,
-  iv: CipherKeyInput,
-): Buffer {
-  const decipher = createDecipheriv(mode, key, iv);
-  return Buffer.concat([decipher.update(cipherBuffer), decipher.final()]);
 };
 
 const rsaEncrypt = (buffer: Buffer, key: string): Buffer => {
@@ -62,15 +50,6 @@ export const weapi = (object: Record<string, unknown>) => {
   };
 };
 
-export const linuxapi = (object: Record<string, unknown>) => {
-  const text = JSON.stringify(object);
-  return {
-    eparams: aesEncrypt(Buffer.from(text), "aes-128-ecb", linuxapiKey, "")
-      .toString("hex")
-      .toUpperCase(),
-  };
-};
-
 export const eapi = (
   url: string,
   object: Record<string, unknown> | string,
@@ -84,8 +63,4 @@ export const eapi = (
       .toString("hex")
       .toUpperCase(),
   };
-};
-
-export const eapiDecrypt = (cipherBuffer: Buffer): string => {
-  return aesDecrypt(cipherBuffer, "aes-128-ecb", eapiKey, "").toString();
 };

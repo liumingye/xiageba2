@@ -38,8 +38,3 @@ export function storeCaptchaPass(token: string, expiresIn: number): void {
     JSON.stringify({ token, exp: Date.now() + expiresIn * 1000 }),
   );
 }
-
-export function clearCaptchaPass(): void {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem(STORAGE_KEY);
-}

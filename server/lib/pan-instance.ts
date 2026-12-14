@@ -22,13 +22,6 @@ function isClientExpired(createdAt: number): boolean {
 }
 
 /**
- * 清空所有缓存的客户端实例
- */
-export function cleanClients() {
-  clientMap.clear();
-}
-
-/**
  * 清除指定 accountId 的客户端缓存
  */
 export function cleanClient(accountId: number) {

@@ -59,11 +59,6 @@ export function getAiChatClient(config: AiClientConfig): OpenAI {
   return client;
 }
 
-/** 仅测试用：清空客户端缓存。 */
-export const resetAiClientCacheForTest = (): void => {
-  clientCache.clear();
-};
-
 function toPositiveInt(raw: string | undefined, fallback: number): number {
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
