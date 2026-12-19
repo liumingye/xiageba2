@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
   afterSaveCalls: 0,
 }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValues: h.getConfigValues,
   setConfigValues: h.setConfigValues,
 }));
@@ -29,7 +29,7 @@ const {
   paginated,
   parseBatchIds,
   createConfigKVHandler,
-} = await import("./admin");
+} = await import("#server/utils/admin");
 
 const fakeEvent = (method = "GET") => ({ method });
 

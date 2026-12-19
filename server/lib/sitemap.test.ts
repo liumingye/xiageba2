@@ -65,7 +65,7 @@ const {
   renderSitemapIndex,
   renderUrlset,
   totalPages,
-} = await import("./sitemap");
+} = await import("#server/lib/sitemap");
 
 beforeEach(() => {
   h.sourceRows = [];

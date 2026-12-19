@@ -1,5 +1,5 @@
 import { prisma } from "#server/lib/prisma";
-import { normalizeApiListBody } from "#server/lib/apiList";
+import { normalizeApiListBody } from "#server/lib/api-list";
 import { paginated, parsePagination } from "#server/utils/admin";
 
 export default defineEventHandler(async (event) => {

@@ -11,7 +11,7 @@
  */
 import { prisma } from "#server/lib/prisma";
 import { getRedis } from "#server/lib/redis";
-import { getConfigValues } from "#server/lib/configCache";
+import { getConfigValues } from "#server/lib/config-cache";
 
 const PG_TIMEOUT_MS = 3000;
 const FAILURE_COOLDOWN_MS = 10_000;

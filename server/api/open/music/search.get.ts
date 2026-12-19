@@ -1,6 +1,6 @@
-import { searchMusicByKeyword } from "#server/lib/musicService";
+import { searchMusicByKeyword } from "#server/lib/music-service";
 import { paginated } from "#server/utils/admin";
-import { parseOpenSearchQuery } from "#server/utils/openApi";
+import { parseOpenSearchQuery } from "#server/utils/open-api";
 
 const MAX_KEYWORD_LENGTH = 64;
 

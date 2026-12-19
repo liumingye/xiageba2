@@ -1,6 +1,6 @@
-import { MusicScraper, type ScrapeResult, type SearchResult } from "../index";
-import { eapi, weapi } from "./crypto";
-import { parseTools } from "../utils";
+import { MusicScraper, type ScrapeResult, type SearchResult } from "#server/utils/scraper/index";
+import { eapi, weapi } from "#server/utils/scraper/netease/crypto";
+import { parseTools } from "#server/utils/scraper/utils";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/2.10.2.200154";

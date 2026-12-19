@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   rawConfig: "",
 }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValue: vi.fn(async () => h.rawConfig),
 }));
 
@@ -36,7 +36,7 @@ const {
   getBotDefenseSecret,
   verifyCaptchaToken,
   evaluateBotDefense,
-} = await import("./bot-defense");
+} = await import("#server/lib/bot-defense");
 
 beforeEach(() => {
   h.rawConfig = "";
@@ -226,7 +226,7 @@ describe("validateBotDefenseConfig 严格校验", () => {
 // ============ 运行时配置读取 ============
 
 describe("getBotDefenseConfig", () => {
-  it("从 configCache 读取并解析 JSON", async () => {
+  it("从 config-cache 读取并解析 JSON", async () => {
     h.rawConfig = JSON.stringify({
       captchaType: "turnstile",
       siteKey: "sk",

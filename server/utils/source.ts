@@ -1,5 +1,5 @@
 import { prisma } from "#server/lib/prisma";
-import { clearAccountCache } from "#server/lib/accountCache";
+import { clearAccountCache } from "#server/lib/account-cache";
 import { buildTokens } from "#server/utils/jieba";
 import { TREE_MAX_LINE } from "#server/lib/const";
 

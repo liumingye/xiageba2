@@ -1,5 +1,5 @@
 import { Redis } from "ioredis";
-import { getConfigValues } from "#server/lib/configCache";
+import { getConfigValues } from "#server/lib/config-cache";
 
 let redis: Redis | null = null;
 let redisConfigSig = "";

@@ -27,6 +27,9 @@ interface NovelBook {
 const searchKeyword = computed(() => (route.query.q as string) || "");
 const isSearchMode = computed(() => !!searchKeyword.value);
 
+// UCard :ui 常量：避免列表每行每次渲染重建对象
+const bookCardUi = { body: "p-3!" };
+
 // 筛选参数（仅列表模式使用）
 const bookStatusFilter = computed(
   () => (route.query.book_status as string) || "-1",
@@ -138,7 +141,8 @@ const clearSearch = () => {
 // 两个 fetch 始终挂载，靠 enabled 互斥。URL 返回 "" 跳不了请求——
 // 那只会发出一次打到当前页面的空地址请求。
 // 首屏 SSR 拉第一页，客户端滚动到底后逐页追加。
-const accumulatedBooks = ref<NovelBook[]>([]);
+// shallowRef：无限滚动累积的书本对象只做整体替换，无需逐项深度代理
+const accumulatedBooks = shallowRef<NovelBook[]>([]);
 const hasMorePages = ref(false);
 const nextPage = ref(1);
 const loadingMore = ref(false);
@@ -193,7 +197,8 @@ const loadMore = async () => {
     const res = await $fetch<{ books: NovelBook[]; hasMore: boolean }>(
       `/api/novel/list?${buildListParams(nextPage.value)}`,
     );
-    accumulatedBooks.value.push(...res.books);
+    // shallowRef 必须整体替换才能触发更新
+    accumulatedBooks.value = [...accumulatedBooks.value, ...res.books];
     hasMorePages.value = res.hasMore === true;
     nextPage.value += 1;
   } catch (err) {
@@ -314,7 +319,7 @@ const onSampleReadGetCode = (book: SampleReadBook) => {
   showCodeModal.value = true;
 };
 
-const getTag = (tags: string) => {
+const getTag = (tags: string): string[] => {
   return [
     ...new Set(
       tags
@@ -326,10 +331,20 @@ const getTag = (tags: string) => {
           }
           return tagList[0];
         })
-        .filter((v) => v != "*"),
+        .filter((v): v is string => v !== undefined && v != "*"),
     ),
   ].slice(0, 3);
 };
+
+// 标签解析结果按 bookId 预计算：getTag 内部要做 split、去重、Set 转换，
+// 放在模板里意味着每次重渲染（封面加载失败等）都对全部卡片重跑一遍
+const bookTags = computed(() => {
+  const map: Record<string, string[]> = {};
+  for (const book of books.value) {
+    map[book.bookId] = book.tag ? getTag(book.tag) : [];
+  }
+  return map;
+});
 
 const { siteShortTitle } = await useSiteSeo();
 
@@ -421,7 +436,7 @@ useSeoMeta({
       </template>
       <USkeleton class="h-5 w-46 my-3.5" />
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-        <UCard v-for="(_, i) in 8" :key="i" :ui="{ body: 'p-3!' }">
+        <UCard v-for="(_, i) in 8" :key="i" :ui="bookCardUi">
           <USkeleton class="aspect-3/4 mb-2 bg-accented" />
           <USkeleton class="h-5 w-2/3 mb-1 bg-accented" />
           <USkeleton class="h-4 w-full mb-1 bg-elevated" />
@@ -497,9 +512,7 @@ useSeoMeta({
             v-for="book in books"
             :key="book.bookId"
             class="hover:ring-primary-500/50"
-            :ui="{
-              body: 'p-3!',
-            }"
+            :ui="bookCardUi"
           >
             <!-- 封面 -->
             <div
@@ -547,7 +560,7 @@ useSeoMeta({
             <div class="flex flex-wrap gap-1 mb-2 min-h-4">
               <template v-if="book.tag">
                 <UBadge
-                  v-for="(tag, idx) in getTag(book.tag)"
+                  v-for="(tag, idx) in bookTags[book.bookId] || []"
                   :key="idx"
                   size="sm"
                   variant="soft"

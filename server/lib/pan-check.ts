@@ -1,4 +1,4 @@
-import { getConfigValues } from "#server/lib/configCache";
+import { getConfigValues } from "#server/lib/config-cache";
 import axios from "axios";
 import https from "https";
 

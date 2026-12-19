@@ -1,24 +1,24 @@
 /**
  * 光鸭云盘适配器
  */
+import type { H3Event } from "h3";
 import { GuangyaClient } from "@netdisk-sdk/guangya-sdk";
 import type { IGuangyaFile } from "@netdisk-sdk/guangya-sdk";
-import type { H3Event, EventHandlerRequest } from "h3";
-import type { PanAccount } from "#server/lib/accountCache";
+import type { PanAccount } from "#server/lib/account-cache";
 import {
   disableSource,
   updateRefreshTokenByAccountId,
 } from "#server/utils/source";
-import { scheduleAdCleanup, filterAdFiles } from "../ad-filter";
-import { renderTree, sortEntries } from "../tree";
-import { paginate } from "../paginate";
+import { scheduleAdCleanup, filterAdFiles } from "#server/lib/pan/ad-filter";
+import { renderTree, sortEntries } from "#server/lib/pan/tree";
+import { paginate } from "#server/lib/pan/paginate";
 import type {
   PanFile,
   ParsedShare,
   TransferContext,
   TransferResult,
-} from "../types";
-import type { DeleteItem, PanAdapter } from "./types";
+} from "#server/lib/pan/types";
+import type { DeleteItem, PanAdapter } from "#server/lib/pan/adapters/types";
 
 type GuangyaFSApi = InstanceType<typeof GuangyaClient>["fsApi"];
 type GuangyaShareApi = InstanceType<typeof GuangyaClient>["shareApi"];

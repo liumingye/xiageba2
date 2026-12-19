@@ -1,6 +1,6 @@
 import { isGuangyaURL, parseGuangyaShareURL } from "@netdisk-sdk/guangya-sdk";
 import { isC139URL, parseC139ShareURL } from "@netdisk-sdk/c139-sdk";
-import type { ParsedShare, PanType } from "./types";
+import type { ParsedShare, PanType } from "#server/lib/pan/types";
 
 /**
  * 分享链接识别与规范化。

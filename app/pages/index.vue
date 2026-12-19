@@ -40,6 +40,56 @@ const skeletonCardUi = {
   body: "p-0 sm:p-0",
 };
 
+// UTabs 的 items 提升为 computed：模板内联写法会在每次重渲染时
+// 重建整棵数组（含对象），收敛后仅在依赖变化时重建
+const historyTabItems = computed(() => [
+  {
+    label: "热门搜索",
+    icon: "i-lucide-flame",
+    value: "hot",
+    slot: "hot",
+    disabled: !hasHotwords.value,
+  },
+  {
+    label: "搜索历史",
+    icon: "i-lucide-history",
+    value: "history",
+    slot: "history",
+  },
+]);
+
+const contentTabItems = computed(() => [
+  {
+    label: "资源分类",
+    icon: "i-lucide-folder-kanban",
+    value: "category",
+    slot: "category",
+    disabled: !hasCategory.value,
+  },
+  {
+    label: "热门影视",
+    icon: "i-lucide-flame",
+    value: "douban",
+    slot: "douban",
+  },
+  {
+    label: "番组放送",
+    icon: "i-lucide-calendar-days",
+    value: "bangumi",
+    slot: "bangumi",
+    disabled: bangumiDays.value.length === 0,
+  },
+]);
+
+// 热词/搜索历史按钮的 :ui 常量：避免 v-for 每行每次渲染重建对象
+const hotwordBtnUi = { base: "rounded-xl ring-default" };
+
+// UTabs :ui 常量：避免每次渲染重建对象
+const tabUi = { content: "mt-1" };
+
+// 豆瓣骨架屏占位数组：常量提升，避免每次渲染重建
+const DOUBAN_SKELETON = Array.from({ length: 10 });
+
 const checkSectionOverflow = () => {
   if (!sectionRef.value || sectionExpanded.value) return;
   sectionOverflowing.value =
@@ -340,24 +390,8 @@ const goToBangumiSearch = async (item: BangumiItem) => {
       v-model="activeHistoryTab"
       color="primary"
       variant="link"
-      :ui="{
-        content: 'mt-1',
-      }"
-      :items="[
-        {
-          label: '热门搜索',
-          icon: 'i-lucide-flame',
-          value: 'hot',
-          slot: 'hot',
-          disabled: !hasHotwords,
-        },
-        {
-          label: '搜索历史',
-          icon: 'i-lucide-history',
-          value: 'history',
-          slot: 'history',
-        },
-      ]"
+      :ui="tabUi"
+      :items="historyTabItems"
     >
       <template #list-trailing>
         <div class="flex ml-auto">
@@ -400,9 +434,7 @@ const goToBangumiSearch = async (item: BangumiItem) => {
             color="neutral"
             variant="outline"
             size="lg"
-            :ui="{
-              base: 'rounded-xl ring-default',
-            }"
+            :ui="hotwordBtnUi"
             @click="handleHotwordClick(hotword)"
           >
             {{ hotword.word }}
@@ -425,9 +457,7 @@ const goToBangumiSearch = async (item: BangumiItem) => {
             color="neutral"
             variant="outline"
             size="lg"
-            :ui="{
-              base: 'rounded-xl ring-default',
-            }"
+            :ui="hotwordBtnUi"
             @click="searchBarRef?.handleSearch(keyword)"
           >
             {{ keyword }}
@@ -445,31 +475,8 @@ const goToBangumiSearch = async (item: BangumiItem) => {
       v-model="activeContentTab"
       color="primary"
       variant="link"
-      :ui="{
-        content: 'mt-1',
-      }"
-      :items="[
-        {
-          label: '资源分类',
-          icon: 'i-lucide-folder-kanban',
-          value: 'category',
-          slot: 'category',
-          disabled: !hasCategory,
-        },
-        {
-          label: '热门影视',
-          icon: 'i-lucide-flame',
-          value: 'douban',
-          slot: 'douban',
-        },
-        {
-          label: '番组放送',
-          icon: 'i-lucide-calendar-days',
-          value: 'bangumi',
-          slot: 'bangumi',
-          disabled: bangumiDays.length === 0,
-        },
-      ]"
+      :ui="tabUi"
+      :items="contentTabItems"
     >
       <template #category>
         <div
@@ -670,7 +677,7 @@ const goToBangumiSearch = async (item: BangumiItem) => {
           aria-busy="true"
         >
           <UCard
-            v-for="(_, i) in Array.from({ length: 10 })"
+            v-for="(_, i) in DOUBAN_SKELETON"
             :key="i"
             :ui="skeletonCardUi"
           >

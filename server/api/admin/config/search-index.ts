@@ -1,4 +1,4 @@
-import { getConfigValues, setConfigValues } from "#server/lib/configCache";
+import { getConfigValues, setConfigValues } from "#server/lib/config-cache";
 import { parseNoindexScopes } from "#shared/noindex";
 
 const KEYS = ["site_noindex", "site_noindex_scopes"];

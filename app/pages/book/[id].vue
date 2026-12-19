@@ -110,10 +110,23 @@ const categoryChips = computed(() => {
   return c.split("_").filter(Boolean);
 });
 
+// 标签：逐条预解析成 parts/title，避免模板每行每次渲染重复 split/replace
 const tagChips = computed(() => {
   const t = detail.value?.tag;
   if (!t) return [];
-  return t.split(",").filter(Boolean);
+  return t
+    .split(",")
+    .filter(Boolean)
+    .map((tag) => ({
+      parts: tag
+        .split("_")
+        .filter((v) => v != "*")
+        .slice(0, 3),
+      title: tag
+        .replaceAll("_*", "")
+        .replaceAll("*_", "")
+        .replace(/_/g, " · "),
+    }));
 });
 
 // 描述渲染换行
@@ -318,20 +331,9 @@ useSeoMeta({
                 size="sm"
                 variant="subtle"
                 color="neutral"
-                :title="
-                  t
-                    .replaceAll('_*', '')
-                    .replaceAll('*_', '')
-                    .replace(/_/g, ' · ')
-                "
+                :title="t.title"
               >
-                <template
-                  v-for="(part, pidx) in t
-                    .split('_')
-                    .filter((v) => v != '*')
-                    .slice(0, 3)"
-                  :key="pidx"
-                >
+                <template v-for="(part, pidx) in t.parts" :key="pidx">
                   <template v-if="pidx > 0"> · </template>{{ part }}
                 </template>
               </UBadge>

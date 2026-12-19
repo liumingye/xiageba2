@@ -91,7 +91,7 @@ vi.mock("#server/utils/source", () => ({
 
 vi.stubGlobal("createError", (o: any) => Object.assign(new Error(o.message), o));
 
-const { searchSourcesByKeyword, createSources } = await import("./sourceService");
+const { searchSourcesByKeyword, createSources } = await import("#server/lib/source-service");
 
 const pagination = { page: 1, pageSize: 20, skip: 0 };
 

@@ -1,6 +1,6 @@
 import type { OpenAI } from "openai";
 import { dbPool, prisma } from "#server/lib/prisma";
-import { getAiChatClient } from "#server/lib/aiClient";
+import { getAiChatClient } from "#server/lib/ai-client";
 import { cutForSearch, buildTsQuery } from "#server/utils/jieba";
 import { PAN_FILTER_HOSTS } from "#shared/pan-registry";
 import { Readable } from "stream";
@@ -8,7 +8,7 @@ import { aiRequestQueue } from "#server/utils/queue"; // 引入刚才写的排�
 import { getAiSearchConfig } from "#server/api/admin/config/ai-search";
 import { getStorageTypeFriend } from "#shared/utils";
 import type { PanFilter } from "#shared/utils";
-import { searchExaWeb } from "#server/lib/exaSearch";
+import { searchExaWeb } from "#server/lib/exa-search";
 
 const siteHost = process.env.SITE_HOST || "";
 

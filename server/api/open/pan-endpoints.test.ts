@@ -50,9 +50,9 @@ vi.mock("#server/utils/bot-defense", () => ({
   },
 }));
 
-// openApi → utils/admin → lib/configCache → lib/prisma 会拉起 @@/prisma/generated，
+// open-api → utils/admin → lib/config-cache → lib/prisma 会拉起 @@/prisma/generated，
 // vitest 没有 @@ 别名，这里把配置缓存整层 mock 掉
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValue: async () => "",
   getConfigValues: async () => ({}),
   setConfigValues: async () => {},

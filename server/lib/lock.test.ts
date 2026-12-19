@@ -82,7 +82,7 @@ vi.mock("#server/lib/redis", () => ({
   },
 }));
 
-const { acquireLock, withLock } = await import("./lock");
+const { acquireLock, withLock } = await import("#server/lib/lock");
 
 const KEY = "lock:test:sample";
 

@@ -1,5 +1,5 @@
-import { readAdminSecret } from "#server/lib/adminSecret";
-import { safeEqual } from "#server/lib/safeEqual";
+import { readAdminSecret } from "#server/lib/admin-secret";
+import { safeEqual } from "#server/lib/safe-equal";
 import {
   createHash,
   createHmac,
@@ -246,7 +246,7 @@ export const rotateVerifiedTokens = (
  * 用 refresh token 换一组新令牌（轮转）
  *
  * 只做签名与有效期校验。调用方必须先确认该管理员仍然有效
- * （见 server/lib/adminToken.ts 的 resolveTokenAdmin），否则被删除或改过密码的
+ * （见 server/lib/admin-token.ts 的 resolveTokenAdmin），否则被删除或改过密码的
  * 管理员可以一直续期到 7 天到期。
  */
 export const rotateTokens = (refreshToken: string): TokenPair | null => {

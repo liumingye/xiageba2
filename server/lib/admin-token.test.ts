@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * 令牌吊销校验测试
- * 对应源码：server/lib/adminToken.ts
+ * 对应源码：server/lib/admin-token.ts
  *
  * 锁定：管理员被删除、或签发后改过密码的令牌必须失效；
  * 没有 uid / pv 的旧版令牌一律视为失效。
@@ -34,7 +34,7 @@ vi.mock("#server/lib/prisma", () => ({
 
 process.env.ADMIN_SECRET = "test-admin-secret-not-for-production-use-only";
 
-const { resolveTokenAdmin } = await import("./adminToken");
+const { resolveTokenAdmin } = await import("#server/lib/admin-token");
 const { issueTokens, verifyTokenDetailed } = await import("#server/utils/auth");
 
 const ORIGINAL_PASSWORD = "salt$original-hash";

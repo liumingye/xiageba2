@@ -1,5 +1,5 @@
 import { dbPool, prisma } from "#server/lib/prisma";
-import { getConfigValue } from "#server/lib/configCache";
+import { getConfigValue } from "#server/lib/config-cache";
 import { getStorageType } from "#shared/utils";
 import { LATEST_PER_CATEGORY } from "#server/lib/category/pagination";
 

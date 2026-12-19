@@ -1,4 +1,4 @@
-import { getRandomAccountByType } from "#server/lib/accountCache";
+import { getRandomAccountByType } from "#server/lib/account-cache";
 
 /** 百度网盘 API 基础域名 */
 export const BAIDU_BASE = "https://pan.baidu.com";

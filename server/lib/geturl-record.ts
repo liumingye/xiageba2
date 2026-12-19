@@ -1,4 +1,4 @@
-import { type H3Event, getRequestIP } from "h3";
+import type { H3Event } from "h3";
 import { getRedis } from "#server/lib/redis";
 
 /** 单个 IP 每天转存次数超过该值 直接返回原始 URL */

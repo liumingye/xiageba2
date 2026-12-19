@@ -1,10 +1,10 @@
-import { getConfigValue, setConfigValue } from "#server/lib/configCache";
+import { getConfigValue, setConfigValue } from "#server/lib/config-cache";
 
 /**
  * APP 下载配置（后台「页面装修 → APP 下载配置」）
  *
  * 与既有配置体系保持一致：整份配置以 JSON 字符串存放在 Config 表，
- * 读写统一走 #server/lib/configCache，避免绕过缓存导致 24h 不生效。
+ * 读写统一走 #server/lib/config-cache，避免绕过缓存导致 24h 不生效。
  *
  * 字段：
  * - versionName   版本号（字符串版，如 1.2.0）

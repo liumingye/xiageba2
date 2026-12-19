@@ -1,5 +1,5 @@
 import { API_TOKEN_CONFIG_KEY } from "#server/lib/const";
-import { getConfigValues, setConfigValues } from "#server/lib/configCache";
+import { getConfigValues, setConfigValues } from "#server/lib/config-cache";
 
 /** RFC 6750 b64token 字符集，16-128 位 */
 const API_TOKEN_RE = /^[A-Za-z0-9\-._~+/=]{16,128}$/;

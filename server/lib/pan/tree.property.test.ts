@@ -7,8 +7,8 @@
  */
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
-import { renderTree, sortEntries } from "./tree";
-import type { PanFile } from "./types";
+import { renderTree, sortEntries } from "#server/lib/pan/tree";
+import type { PanFile } from "#server/lib/pan/types";
 
 interface Node {
   id: string;

@@ -6,7 +6,7 @@
 // 否则 activeCount 不会归零，后续用例的 fillSlots 会永久阻塞。
 
 import { describe, expect, it, vi } from "vitest";
-import { aiRequestQueue } from "./queue";
+import { aiRequestQueue } from "#server/utils/queue";
 
 /** 等待微任务 + 宏任务一轮，让 Promise 链充分推进 */
 const tick = () => new Promise<void>((r) => setTimeout(() => r(), 0));

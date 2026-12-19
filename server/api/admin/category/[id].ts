@@ -1,5 +1,5 @@
 import { prisma } from "#server/lib/prisma";
-import { clearCategoryNameMapCache } from "#server/lib/categoryCache";
+import { clearCategoryNameMapCache } from "#server/lib/category-cache";
 
 export default defineEventHandler(async (event) => {
   if (!event.context.params?.id) {

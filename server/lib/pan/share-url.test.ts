@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALLOWED_HOSTS, normalizeShareUrl, parseShareUrl } from "./share-url";
+import { ALLOWED_HOSTS, normalizeShareUrl, parseShareUrl } from "#server/lib/pan/share-url";
 
 describe("parseShareUrl", () => {
   it("识别夸克并提取提取码", () => {

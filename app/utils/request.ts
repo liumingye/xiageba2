@@ -90,12 +90,13 @@ function refreshAccessToken(): Promise<string> {
 /** 清登录态并跳登录页（带当前路径，登录后能回来） */
 function redirectToLogin(): void {
   clearAuthStorage();
+  const current = window.location.pathname + window.location.search;
+  // 已在登录页：只清登录态即可，不重复跳转，也不能占用 redirecting 窗口
+  // （否则登录页上的残留请求会挡掉随后真正的 401 跳转）
+  if (current.startsWith("/admin/login")) return;
   if (redirecting) return;
   redirecting = true;
-  const current = window.location.pathname + window.location.search;
-  if (!current.startsWith("/admin/login")) {
-    window.location.href = `/admin/login?redirect=${encodeURIComponent(current)}`;
-  }
+  window.location.href = `/admin/login?redirect=${encodeURIComponent(current)}`;
   setTimeout(() => {
     redirecting = false;
   }, 1000);
@@ -152,6 +153,9 @@ instance.interceptors.response.use(
       const refreshStatus = refreshError?.response?.status;
       const isRefreshRejected =
         refreshError?.message === "NO_REFRESH_TOKEN" ||
+        // refresh 请求到达了但响应结构异常（网关/CDN 改写等）：
+        // 续期已不可能成功，同样必须踢回登录页
+        refreshError?.message === "BAD_REFRESH_RESPONSE" ||
         (typeof refreshStatus === "number" &&
           refreshStatus >= 400 &&
           refreshStatus < 500);

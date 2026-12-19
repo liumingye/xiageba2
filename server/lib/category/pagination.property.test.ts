@@ -13,7 +13,7 @@ import {
   parseCategoryId,
   parsePagination,
   summarizeTotal,
-} from "./pagination";
+} from "#server/lib/category/pagination";
 
 const RUNS = { numRuns: 2000 };
 

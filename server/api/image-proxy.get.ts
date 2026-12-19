@@ -1,9 +1,3 @@
-import {
-  getQuery,
-  setResponseHeader,
-  setResponseStatus,
-  createError,
-} from "h3";
 
 /** 单张图片最大允许字节数 */
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;

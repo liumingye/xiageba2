@@ -54,7 +54,7 @@ vi.stubGlobal("createError", (options: any) =>
 
 process.env.ADMIN_SECRET = "test-admin-secret-not-for-production-use-only";
 
-const { assertBotDefense } = await import("./bot-defense");
+const { assertBotDefense } = await import("#server/utils/bot-defense");
 const { issueTokens } = await import("#server/utils/auth");
 
 const ADMIN = {

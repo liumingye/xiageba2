@@ -2,7 +2,7 @@ import { prisma } from "#server/lib/prisma";
 import {
   getLayoutDefaultConfig,
   type LayoutLinkItem,
-} from "#server/lib/layoutConfig";
+} from "#server/lib/layout-config";
 
 export interface PublicLayoutLink {
   label: string;

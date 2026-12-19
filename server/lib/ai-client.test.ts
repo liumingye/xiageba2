@@ -22,7 +22,7 @@ vi.mock("openai", () => ({ OpenAI: h.FakeOpenAI }));
 
 const load = async () => {
   vi.resetModules();
-  return await import("./aiClient");
+  return await import("#server/lib/ai-client");
 };
 
 const base = { baseURL: "https://api.example.com/v1", apiKey: "sk-test-1" };

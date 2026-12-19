@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   body: {} as any,
 }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValues: async (keys: string[]) => ({ [String(keys[0])]: h.stored }),
   setConfigValues: async (configs: { key: string; value: string }[]) => {
     h.writes.push(...configs);
@@ -19,7 +19,7 @@ vi.stubGlobal("defineEventHandler", (fn: any) => fn);
 vi.stubGlobal("readBody", async () => h.body);
 vi.stubGlobal("createError", (o: any) => Object.assign(new Error(o.message), o));
 
-const { default: handler } = await import("./api-token");
+const { default: handler } = await import("#server/api/admin/config/api-token");
 
 const run = async (method: string, body: any = {}) => {
   h.body = body;

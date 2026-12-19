@@ -1,6 +1,6 @@
 import { prisma } from "#server/lib/prisma";
 import { buildTokens } from "#server/utils/jieba";
-import { createMusic, searchMusicByKeyword } from "#server/lib/musicService";
+import { createMusic, searchMusicByKeyword } from "#server/lib/music-service";
 import { paginated, parsePagination } from "#server/utils/admin";
 
 export default defineEventHandler(async (event) => {

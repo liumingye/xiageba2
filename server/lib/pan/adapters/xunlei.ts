@@ -1,24 +1,24 @@
 /**
  * 迅雷云盘适配器
  */
+import type { H3Event } from "h3";
 import { XunleiClient } from "@netdisk-sdk/xunlei-sdk";
 import type { XunleiFSApi } from "@netdisk-sdk/xunlei-sdk";
-import type { H3Event, EventHandlerRequest } from "h3";
-import type { PanAccount } from "#server/lib/accountCache";
+import type { PanAccount } from "#server/lib/account-cache";
 import {
   disableSource,
   updateRefreshTokenByAccountId,
 } from "#server/utils/source";
-import { scheduleAdCleanup, filterAdFiles } from "../ad-filter";
-import { renderTree } from "../tree";
-import { paginate } from "../paginate";
+import { scheduleAdCleanup, filterAdFiles } from "#server/lib/pan/ad-filter";
+import { renderTree } from "#server/lib/pan/tree";
+import { paginate } from "#server/lib/pan/paginate";
 import type {
   PanFile,
   ParsedShare,
   TransferContext,
   TransferResult,
-} from "../types";
-import type { DeleteItem, PanAdapter } from "./types";
+} from "#server/lib/pan/types";
+import type { DeleteItem, PanAdapter } from "#server/lib/pan/adapters/types";
 
 function requireRefreshToken(
   account: PanAccount,

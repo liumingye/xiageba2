@@ -7,7 +7,7 @@
  * - 7cbdc204「access + refresh 双 token」：两种令牌密钥不同，互相冒用必须失败。
  * - bef5dc32「时序侧信道」：safeEqual 对任意输入都不抛错，且在良构字符串上
  *   与 === 完全等价（长度不等也必须返回 false，而不是抛异常）。
- * - 68bb9bbc「占位值 ADMIN_SECRET 拒绝签发」：见 adminSecret.test.ts，这里只
+ * - 68bb9bbc「占位值 ADMIN_SECRET 拒绝签发」：见 admin-secret.test.ts，这里只
  *   锁定签发/校验链路本身的代数性质。
  *
  * 断言的是「任意用户名 / 任意过期时间 / 任意篡改位置」下都成立的规律。
@@ -27,7 +27,7 @@ import {
   verifyToken,
   verifyTokenDetailed,
   type VerifiedToken,
-} from "./auth";
+} from "#server/utils/auth";
 
 const RUNS = { numRuns: 200 };
 const SECRET = "property-test-admin-secret-9f2c71d4";

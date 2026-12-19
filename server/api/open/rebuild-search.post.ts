@@ -5,7 +5,7 @@ import {
   REBUILD_TARGET_LABELS,
   startRebuildChain,
 } from "#server/lib/rebuild-search";
-import { parseOpenRebuildBody } from "#server/utils/openApi";
+import { parseOpenRebuildBody } from "#server/utils/open-api";
 
 export default defineEventHandler(async (event) => {
   // 先解析请求体；startRebuildChain 同步完成检查与置锁，避免并发任务同时启动。

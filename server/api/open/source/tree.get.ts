@@ -1,5 +1,5 @@
 import { resolveTree } from "#server/lib/pan/tree-core";
-import { parseOpenUrlOrId } from "#server/utils/openApi";
+import { parseOpenUrlOrId } from "#server/utils/open-api";
 
 /**
  * GET /api/open/source/tree?url=明文分享链接 | ?id=资源ID

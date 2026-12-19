@@ -1,6 +1,6 @@
 import { prisma } from "#server/lib/prisma";
-import { getCategoryList } from "#server/lib/categoryCache";
-import { createSources, searchSourcesByKeyword } from "#server/lib/sourceService";
+import { getCategoryList } from "#server/lib/category-cache";
+import { createSources, searchSourcesByKeyword } from "#server/lib/source-service";
 import { paginated, parsePagination } from "#server/utils/admin";
 
 export default defineEventHandler(async (event) => {

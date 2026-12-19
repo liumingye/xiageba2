@@ -1,5 +1,5 @@
 import { prisma } from "#server/lib/prisma";
-import { clearCategoryNameMapCache } from "#server/lib/categoryCache";
+import { clearCategoryNameMapCache } from "#server/lib/category-cache";
 import { paginated, parsePagination } from "#server/utils/admin";
 
 export default defineEventHandler(async (event) => {

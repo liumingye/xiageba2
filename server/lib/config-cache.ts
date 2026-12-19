@@ -1,5 +1,5 @@
 import { prisma } from "#server/lib/prisma";
-import { createTtlMapCache } from "#server/lib/ttlMapCache";
+import { createTtlMapCache } from "#server/lib/ttl-map-cache";
 
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 1天
 

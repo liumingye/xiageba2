@@ -1,4 +1,4 @@
-import { getConfigValues, setConfigValues } from "#server/lib/configCache";
+import { getConfigValues, setConfigValues } from "#server/lib/config-cache";
 
 const PANCHECK_KEYS = ["pancheck_servers"];
 

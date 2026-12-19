@@ -48,7 +48,7 @@ vi.mock("#server/lib/prisma", () => {
   };
 });
 
-// handler 经 musicService 间接引入 Prisma 命名空间，vitest 无此别名，需手动 mock
+// handler 经 music-service 间接引入 Prisma 命名空间，vitest 无此别名，需手动 mock
 vi.mock("@@/prisma/generated", () => ({
   Prisma: {
     sql: (strings: TemplateStringsArray, ...values: any[]) => ({ strings, values }),
@@ -71,7 +71,7 @@ vi.stubGlobal("useStorage", () => ({
   removeItem: async () => {},
 }));
 
-const { default: handler } = await import("./index");
+const { default: handler } = await import("#server/api/admin/music/index");
 
 // handler 用 createError 抛错，测试里统一捕获后按返回值断言
 const run = async (body: any) => {

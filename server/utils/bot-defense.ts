@@ -4,7 +4,7 @@ import {
   getBotDefenseConfig,
   getBotDefenseSecret,
 } from "#server/lib/bot-defense";
-import { resolveTokenAdmin } from "#server/lib/adminToken";
+import { resolveTokenAdmin } from "#server/lib/admin-token";
 import { getTokenFromEvent, verifyTokenDetailed } from "#server/utils/auth";
 
 /**

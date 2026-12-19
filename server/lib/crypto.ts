@@ -1,4 +1,4 @@
-import { getConfigValues } from "#server/lib/configCache";
+import { getConfigValues } from "#server/lib/config-cache";
 
 const AES_KEYS = ["aes_key", "aes_iv"];
 

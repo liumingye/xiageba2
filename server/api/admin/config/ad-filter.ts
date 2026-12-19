@@ -1,5 +1,5 @@
-import { getConfigValues, setConfigValues } from "#server/lib/configCache";
-import { initAutomaton_ad_filter } from "#server/lib/simpleAC";
+import { getConfigValues, setConfigValues } from "#server/lib/config-cache";
+import { initAutomaton_ad_filter } from "#server/lib/simple-ac";
 
 const CONFIG_KEY = "ad_filter";
 

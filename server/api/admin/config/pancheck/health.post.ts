@@ -1,6 +1,8 @@
-// PanCheck 接口健康检测：服务端代理请求各接口，
-// 同时探测 /api/v1/health 与 /api/v1/links/check，两个接口都可用才算有效，
-// 避免浏览器直接跨域访问被 CORS 拦截
+/**
+ * PanCheck 接口健康检测：服务端代理请求各接口，
+ * 同时探测 /api/v1/health 与 /api/v1/links/check，两个接口都可用才算有效，
+ * 避免浏览器直接跨域访问被 CORS 拦截
+ */
 import axios from "axios";
 import https from "https";
 

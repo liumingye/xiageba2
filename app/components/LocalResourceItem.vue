@@ -11,6 +11,14 @@ import { type CheckStatus } from "@/composables/usePanCheck";
 import { isWithinDays } from "@/utils";
 import { type ISourceItem } from "#shared/type";
 
+// 支持目录树查看的网盘类型：Set 常量，避免列表每行每次渲染重建数组做线性查找
+const TREE_TYPES = new Set(["quark", "baidu", "uc", "xunlei", "guangya", "139"]);
+
+// :ui 常量：避免列表每行每次渲染重建对象
+const cardUi = { body: "sm:p-3 p-2" };
+const separatorUi = { border: "border-muted" };
+const actionBtnUi = { leadingIcon: "size-4" };
+
 defineProps<{
   item: ISourceItem;
   checkStatus?: CheckStatus;
@@ -29,7 +37,7 @@ const emit = defineEmits<{
     as="article"
     class="relative hover:ring-primary/50"
     role="article"
-    :ui="{ body: 'sm:p-3 p-2' }"
+    :ui="cardUi"
   >
     <div
       v-if="checkStatus === 'invalid'"
@@ -114,33 +122,21 @@ const emit = defineEmits<{
           >{{ item.menu }}</pre
         >
       </template>
-      <USeparator
-        :ui="{
-          border: 'border-muted',
-        }"
-      />
+      <USeparator :ui="separatorUi" />
       <div class="flex items-center gap-2 max-sm:flex-row-reverse">
         <UButton
           variant="solid"
           @click.stop="emit('openModal', item)"
           icon="i-lucide-download"
-          :ui="{
-            leadingIcon: 'size-4',
-          }"
+          :ui="actionBtnUi"
           >获取链接</UButton
         >
         <UButton
-          v-if="
-            ['quark', 'baidu', 'uc', 'xunlei', 'guangya', '139'].includes(
-              item.type,
-            )
-          "
+          v-if="TREE_TYPES.has(item.type)"
           variant="outline"
           @click.stop="emit('openTree', item)"
           icon="i-lucide-folder"
-          :ui="{
-            leadingIcon: 'size-4',
-          }"
+          :ui="actionBtnUi"
           >目录</UButton
         >
         <span

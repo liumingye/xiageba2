@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   createArgs: [] as any[],
 }));
 
-vi.mock("#server/lib/sourceService", () => ({
+vi.mock("#server/lib/source-service", () => ({
   searchSourcesByKeyword: async (args: any) => {
     h.searchArgs.push(args);
     return { data: [{ id: "s1" }], total: 41 };
@@ -25,7 +25,7 @@ vi.mock("#server/lib/sourceService", () => ({
   },
 }));
 
-vi.mock("#server/lib/categoryCache", () => ({
+vi.mock("#server/lib/category-cache", () => ({
   getCategoryList: async () => [{ id: 1, name: "分类" }],
 }));
 
@@ -39,7 +39,7 @@ vi.stubGlobal("getQuery", () => h.query);
 vi.stubGlobal("readBody", async () => h.body);
 vi.stubGlobal("createError", (o: any) => Object.assign(new Error(o.message), o));
 
-const { default: handler } = await import("./index");
+const { default: handler } = await import("#server/api/admin/source/index");
 
 const run = async (method: string) => {
   try {

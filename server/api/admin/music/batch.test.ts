@@ -34,7 +34,7 @@ vi.stubGlobal("defineEventHandler", (fn: any) => fn);
 vi.stubGlobal("readBody", async () => h.body);
 vi.stubGlobal("createError", (o: any) => ({ ...o }));
 
-const { default: handler } = await import("./batch.post");
+const { default: handler } = await import("#server/api/admin/music/batch.post");
 
 const fakeEvent = () => ({ method: "POST" });
 

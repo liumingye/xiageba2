@@ -24,6 +24,10 @@ const { query, visible } = useVModels(props, emit, {
 const suggestions = ref<SuggestionItem[]>([]);
 const loading = ref(false);
 
+// :ui 常量：避免联想词列表每行每次渲染重建对象
+const itemBtnUi = { base: "justify-start rounded-none py-3" };
+const footerBtnUi = { base: "rounded-none py-2.5" };
+
 const isVisible = computed(
   () =>
     visible.value && suggestions.value.length > 0 && query.value.trim() !== "",
@@ -120,9 +124,7 @@ onBeforeUnmount(() => {
             color="neutral"
             variant="soft"
             block
-            :ui="{
-              base: 'justify-start rounded-none py-3',
-            }"
+            :ui="itemBtnUi"
             @click="handleSelect(item.word)"
           >
             <Search class="size-4 shrink-0 text-muted" />
@@ -137,9 +139,7 @@ onBeforeUnmount(() => {
           color="neutral"
           variant="soft"
           block
-          :ui="{
-            base: 'rounded-none py-2.5',
-          }"
+          :ui="footerBtnUi"
           @click="handleClose"
         >
           关闭

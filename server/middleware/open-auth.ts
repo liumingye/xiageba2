@@ -1,5 +1,5 @@
 import { API_TOKEN_CONFIG_KEY } from "#server/lib/const";
-import { getConfigValue } from "#server/lib/configCache";
+import { getConfigValue } from "#server/lib/config-cache";
 import { safeEqual } from "#server/utils/auth";
 
 /**

@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * 全网搜索（webSearch）测试
+ * 全网搜索（web-search）测试
  *
  * 覆盖三类历史 Bug：
  * 1. 用户搜索词被当作 String.replace 的替换串：`$&` `$'` `` $` `` `$1` `$$` 会被展开，
@@ -44,7 +44,7 @@ import {
   normalizeSearchKeyword,
   testWebSearchConfig,
   webSearchConcurrent,
-} from "./webSearch";
+} from "#server/lib/web-search";
 
 interface SeenRequest {
   method: string;

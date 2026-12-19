@@ -2,14 +2,14 @@
 // 对应源码：server/utils/novel.ts
 //
 // 仅测试纯函数：buildQuery / cleanCoverImage / mapBookItem。
-// getRandomBaiduCookie 依赖 accountCache，已 mock。
+// getRandomBaiduCookie 依赖 account-cache，已 mock。
 // fetchBaiduNovel 依赖 fetch，用 stubGlobal 替换后测试超时与错误转换。
 // parseBaiduNovelResponse 依赖 Nitro createError 全局，未覆盖。
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// mock #server/lib/accountCache 防止 Prisma 在模块加载时被实例化
-vi.mock("#server/lib/accountCache", () => ({
+// mock #server/lib/account-cache 防止 Prisma 在模块加载时被实例化
+vi.mock("#server/lib/account-cache", () => ({
   getRandomAccountByType: vi.fn(),
 }));
 
@@ -21,7 +21,7 @@ import {
   cleanCoverImage,
   mapBookItem,
   fetchBaiduNovel,
-} from "./novel";
+} from "#server/utils/novel";
 
 describe("常量", () => {
   it("BAIDU_BASE 指向 pan.baidu.com", () => {

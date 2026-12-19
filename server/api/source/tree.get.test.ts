@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
 vi.mock("#server/lib/prisma", () => ({
   prisma: {
     source: { findUnique: async () => null },
-    // simpleAC 在模块加载时会读 Config 表初始化广告/搜索词自动机
+    // simple-ac 在模块加载时会读 Config 表初始化广告/搜索词自动机
     config: { findMany: async () => [] },
     $executeRaw: async () => 0,
   },
@@ -33,7 +33,7 @@ vi.mock("#server/utils/bot-defense", () => ({
 }));
 
 // 网盘账号查询一旦被调用就说明缓存短路失效了，这里直接炸出来
-vi.mock("#server/lib/accountCache", () => ({
+vi.mock("#server/lib/account-cache", () => ({
   getRandomAccountByType: async () => {
     throw new Error("缓存未命中时才会走到这里");
   },
@@ -45,7 +45,7 @@ vi.stubGlobal("createError", (options: any) =>
   Object.assign(new Error(options?.message ?? "error"), options),
 );
 
-const handler = (await import("./tree.get")).default;
+const handler = (await import("#server/api/source/tree.get")).default;
 
 const event = { context: {}, method: "GET" } as any;
 

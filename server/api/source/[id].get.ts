@@ -1,7 +1,7 @@
 import { prisma } from "#server/lib/prisma";
 import { getStorageType } from "#shared/utils";
 import { cutForSearch, buildSearchWebQuery } from "#server/utils/jieba";
-import { getCategoryNameMap } from "#server/lib/categoryCache";
+import { getCategoryNameMap } from "#server/lib/category-cache";
 
 /** 相关推荐候选集上限：先用索引截取，再对候选集排序 */
 const SIMILAR_CANDIDATE_LIMIT = 200;

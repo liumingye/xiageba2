@@ -3,7 +3,7 @@ import {
   saveAppDownloadConfig,
   AppUpdateStrategy,
   type AppDownloadConfig,
-} from "#server/lib/appConfig";
+} from "#server/lib/app-config";
 import { clearCacheNitroHandlers } from "#server/utils/cache";
 
 const STRATEGY_VALUES = [0, 1, 2, 3];

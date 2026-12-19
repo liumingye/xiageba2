@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * 开放 API 参数解析测试（server/utils/openApi.ts 的新增部分）。
+ * 开放 API 参数解析测试（server/utils/open-api.ts 的新增部分）。
  *
  * 锁三件事：
  * 1. url 必须是 http(s) 开头的明文链接 —— 开放 API 不接受站内 AES 密文
@@ -9,9 +9,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * 3. check 的数量上限在进入检测链路之前就拦掉
  */
 
-// openApi → utils/admin → lib/configCache → lib/prisma 会拉起 @@/prisma/generated，
+// open-api → utils/admin → lib/config-cache → lib/prisma 会拉起 @@/prisma/generated，
 // vitest 没有 @@ 别名，这里把配置缓存整层 mock 掉
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValue: async () => "",
   getConfigValues: async () => ({}),
   setConfigValues: async () => {},
@@ -25,7 +25,7 @@ const {
   parseOpenShareUrl,
   parseOpenUrlOrId,
   parseOpenCheckBody,
-} = await import("#server/utils/openApi");
+} = await import("#server/utils/open-api");
 
 beforeEach(() => {
   vi.clearAllMocks();

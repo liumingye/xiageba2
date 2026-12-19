@@ -2,7 +2,7 @@ import { Jieba } from "@node-rs/jieba";
 import { dict } from "@node-rs/jieba/dict.js";
 import * as OpenCC from "opencc-js/core";
 import * as Locale from "opencc-js/preset";
-import { expandAliases } from "./search-alias";
+import { expandAliases } from "#server/utils/search-alias";
 
 if (!Locale.from.tw || !Locale.to.cn) {
   throw new Error("OpenCC locale files failed to load.");

@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   query: {} as Record<string, unknown>,
 }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValue: async () => h.showLatest,
 }));
 
@@ -34,7 +34,7 @@ vi.mock("#shared/utils", () => ({
 vi.stubGlobal("defineCachedEventHandler", (fn: any) => fn);
 vi.stubGlobal("getQuery", () => h.query);
 
-const { default: handler } = await import("./index.get");
+const { default: handler } = await import("#server/api/category/index.get");
 
 const run = async () => handler({} as any);
 

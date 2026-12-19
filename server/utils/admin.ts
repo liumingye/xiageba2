@@ -1,7 +1,7 @@
 import {
   getConfigValues,
   setConfigValues,
-} from "#server/lib/configCache";
+} from "#server/lib/config-cache";
 
 /**
  * 后台接口的横切工具。

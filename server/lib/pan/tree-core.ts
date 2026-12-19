@@ -11,10 +11,10 @@ import { getRedisCache, setRedisCache } from "#server/lib/redis";
 import { clearTreeSymbols, truncateString } from "#server/utils/source";
 import { buildTokens } from "#server/utils/jieba";
 import { TREE_MAX_LINE } from "#server/lib/const";
-import { getAdapterByType } from "./adapters";
+import { getAdapterByType } from "#server/lib/pan/adapters";
 import { getClientByAccount } from "#server/lib/pan-instance";
-import { getRandomAccountByType } from "#server/lib/accountCache";
-import { parseShareUrl } from "./share-url";
+import { getRandomAccountByType } from "#server/lib/account-cache";
+import { parseShareUrl } from "#server/lib/pan/share-url";
 
 // 🔒 内存进程锁：阻断高并发的核心大闸
 // 确保同一时间，同一个资源文件树，全国只有一个 Worker 在调用网盘 SDK 跑递归，其余并发请求排队共享结果

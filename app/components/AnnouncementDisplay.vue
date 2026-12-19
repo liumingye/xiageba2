@@ -64,6 +64,13 @@ const map: Record<
 const currentDialog = ref<Announcement | null>(null);
 const showDialog = ref(false);
 
+// UAlert :ui 常量：避免横幅公告列表每行每次渲染重建对象
+const bannerAlertUi = {
+  wrapper: "flex-row",
+  description: "mt-0 shrink-0 ml-2",
+  title: "truncate",
+};
+
 // 已永久关闭的公告 ID，自动持久化到 localStorage（组件卸载时无需手动清理）
 const dismissedIds = useLocalStorage<string[]>("dismissed-announcements", []);
 
@@ -141,11 +148,7 @@ watch(normalList, () => {
         :title="item.title"
         :icon="map[item.icon].icon"
         :color="map[item.icon].alert"
-        :ui="{
-          wrapper: 'flex-row',
-          description: 'mt-0 shrink-0 ml-2',
-          title: 'truncate',
-        }"
+        :ui="bannerAlertUi"
       >
         <template #description>
           <NuxtTime :datetime="item.createdAt" relative />

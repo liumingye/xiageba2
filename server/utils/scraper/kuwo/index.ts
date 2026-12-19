@@ -1,4 +1,4 @@
-import { MusicScraper, type ScrapeResult, type SearchResult } from "../index";
+import { MusicScraper, type ScrapeResult, type SearchResult } from "#server/utils/scraper/index";
 import { inflate } from "zlib";
 import iconv from "iconv-lite";
 

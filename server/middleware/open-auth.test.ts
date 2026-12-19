@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
   getConfigCalls: 0,
 }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValue: async () => {
     h.getConfigCalls++;
     return h.configured;
@@ -26,7 +26,7 @@ vi.stubGlobal(
   (o: any) => Object.assign(new Error(o.message), o),
 );
 
-const { default: middleware } = await import("./open-auth");
+const { default: middleware } = await import("#server/middleware/open-auth");
 
 const run = async (path: string, headers: Record<string, string> = {}) => {
   const event: any = {

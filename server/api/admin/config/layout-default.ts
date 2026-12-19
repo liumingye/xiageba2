@@ -3,11 +3,11 @@ import {
   saveLayoutDefaultConfig,
   type LayoutDefaultConfig,
   type LayoutLinkSource,
-} from "#server/lib/layoutConfig";
+} from "#server/lib/layout-config";
 import {
   isLayoutPresetKey,
   LAYOUT_LINK_PRESETS,
-} from "#server/lib/layoutPresets";
+} from "#server/lib/layout-presets";
 
 const sourceOf = (item: any): LayoutLinkSource =>
   item?.source === "preset" || item?.source === "page" ? item.source : "manual";

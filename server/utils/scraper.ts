@@ -1,3 +1,7 @@
+/**
+ * 本文件位于 Nitro 自动导入扫描目录内，re-export 必须用相对路径：
+ * unimport 解析不了 #server 别名，会整文件跳过扫描，导出符号就不再被自动导入。
+ */
 import { MusicScraper } from "./scraper/index";
 import { KuwoScraper } from "./scraper/kuwo";
 import { QQScraper } from "./scraper/qq";

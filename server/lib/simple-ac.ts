@@ -1,4 +1,4 @@
-import { getConfigValue } from "#server/lib/configCache";
+import { getConfigValue } from "#server/lib/config-cache";
 
 // SimpleAC 多模式匹配自动机
 export interface TrieNode {

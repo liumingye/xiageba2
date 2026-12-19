@@ -141,75 +141,6 @@ const toolbarItems: EditorToolbarItem[][] = [
   ],
 ];
 
-// 选中文字时弹出的浮动工具栏
-const bubbleItems = (editor: any): EditorToolbarItem[][] => {
-  if (editor.isActive("image")) {
-    const node = editor.state.doc.nodeAt(editor.state.selection.from);
-    return [
-      [
-        {
-          icon: "i-lucide-download",
-          to: node?.attrs?.src,
-          download: true,
-          target: "_blank",
-          tooltip: { text: "Download" },
-        },
-      ],
-      [
-        {
-          icon: "i-lucide-trash",
-          tooltip: { text: "Delete" },
-          onClick: () => {
-            const { state } = editor;
-            const { selection } = state;
-
-            const pos = selection.from;
-            const node = state.doc.nodeAt(pos);
-
-            if (node && node.type.name === "image") {
-              editor
-                .chain()
-                .focus()
-                .deleteRange({ from: pos, to: pos + node.nodeSize })
-                .run();
-            }
-          },
-        },
-      ],
-    ];
-  }
-
-  return [
-    [
-      {
-        kind: "mark",
-        mark: "bold",
-        icon: "i-lucide-bold",
-        tooltip: { text: "加粗" },
-      },
-      {
-        kind: "mark",
-        mark: "italic",
-        icon: "i-lucide-italic",
-        tooltip: { text: "斜体" },
-      },
-      {
-        kind: "mark",
-        mark: "strike",
-        icon: "i-lucide-strikethrough",
-        tooltip: { text: "删除线" },
-      },
-      {
-        kind: "mark",
-        mark: "code",
-        icon: "i-lucide-code",
-        tooltip: { text: "行内代码" },
-      },
-      { kind: "link", icon: "i-lucide-link", tooltip: { text: "链接" } },
-    ],
-  ];
-};
-
 // 输入 / 唤起的快捷菜单
 const suggestionItems: EditorSuggestionMenuItem[] = [
   { type: "label", label: "排版" },
@@ -333,12 +264,6 @@ const suggestionItems: EditorSuggestionMenuItem[] = [
           :items="toolbarItems"
           class="flex flex-wrap gap-y-0.5 overflow-x-auto border-b border-muted px-2 py-1"
         />
-
-        <!-- <UEditorToolbar
-          :editor="editor"
-          :items="bubbleItems(editor)"
-          layout="bubble"
-        /> -->
 
         <UEditorSuggestionMenu :editor="editor" :items="suggestionItems" />
 

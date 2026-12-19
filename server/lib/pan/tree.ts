@@ -1,5 +1,5 @@
 import { TREE_MAX_LINE } from "#server/lib/const";
-import type { PanFile } from "./types";
+import type { PanFile } from "#server/lib/pan/types";
 
 /**
  * 网盘目录树的通用渲染。

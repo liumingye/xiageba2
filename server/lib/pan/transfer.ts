@@ -3,15 +3,15 @@
  * 执行转存 → 失效计数/落库/写缓存。
  * 供 /api/source/geturl 与 wechat 等其他模块复用。
  */
+import type { H3Event } from "h3";
 import { prisma } from "#server/lib/prisma";
 import { setRedisCache } from "#server/lib/redis";
 import { getClientByAccount } from "#server/lib/pan-instance";
-import { getRandomAccountByType } from "#server/lib/accountCache";
+import { getRandomAccountByType } from "#server/lib/account-cache";
 import { THIRTY_MINUTES } from "#server/lib/const";
 import { ALLOWED_HOSTS } from "#server/lib/pan/share-url";
-import type { H3Event, EventHandlerRequest } from "h3";
-import type { PanType, TransferResult } from "./types";
-import { getAdapterByType } from "./adapters";
+import type { PanType, TransferResult } from "#server/lib/pan/types";
+import { getAdapterByType } from "#server/lib/pan/adapters";
 
 export interface TransferShareUrlResult {
   url: string;

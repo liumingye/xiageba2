@@ -120,7 +120,7 @@ export default defineEventHandler(async (event) => {
   try {
     await prisma.$transaction(
       async (tx) => {
-        // ===== 新增部分 =====
+        // ============ 新增部分 ============
         if (toInsert.length > 0) {
           // Step A: 批量插入基础数据 (1 条 SQL 搞定)
           const payload = toInsert.map((r) => ({
@@ -174,7 +174,7 @@ export default defineEventHandler(async (event) => {
           }
         }
 
-        // ===== 更新部分（策略为 update 时执行） =====
+        // ============ 更新部分（策略为 update 时执行） ============
         if (strategy === "update" && toUpdate.length > 0) {
           // Step E: 用 Excel 中的最新名称/分类/isSelf 覆盖已有资源，url 不变，
           // description/menu 由表内没有字段，保持原值。

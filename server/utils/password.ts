@@ -1,7 +1,9 @@
-// 密码哈希工具：使用 Node 内置 crypto.scrypt（基于内存的 KDF，对抗 GPU 暴力破解）
-// 存储格式："<salt-hex>$<hash-hex>"
-// - salt：4 字节随机 salt
-// - hash：16 字节 scrypt 输出
+/**
+ * 密码哈希工具：使用 Node 内置 crypto.scrypt（基于内存的 KDF，对抗 GPU 暴力破解）
+ * 存储格式："<salt-hex>$<hash-hex>"
+ * - salt：4 字节随机 salt
+ * - hash：16 字节 scrypt 输出
+ */
 
 import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
 

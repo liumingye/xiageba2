@@ -1,5 +1,5 @@
 import { prisma } from "#server/lib/prisma";
-import { clearAccountCache } from "#server/lib/accountCache";
+import { clearAccountCache } from "#server/lib/account-cache";
 import { cleanClient } from "#server/lib/pan-instance";
 import { getAccountNameByCredentials } from "#server/lib/pan-info";
 import { PAN_ACCOUNT_TYPES } from "#server/lib/const";

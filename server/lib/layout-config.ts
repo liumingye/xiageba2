@@ -1,15 +1,15 @@
-import { getConfigValue, setConfigValue } from "#server/lib/configCache";
+import { getConfigValue, setConfigValue } from "#server/lib/config-cache";
 import {
   findLayoutPreset,
   findLayoutPresetByTo,
   type LayoutPresetKey,
-} from "#server/lib/layoutPresets";
+} from "#server/lib/layout-presets";
 
 /**
  * default 布局装修配置（后台「页面装修」）
  *
  * 与既有配置体系保持一致：整份配置以 JSON 字符串存放在 Config 表，
- * 读写统一走 #server/lib/configCache，避免绕过缓存导致 24h 不生效。
+ * 读写统一走 #server/lib/config-cache，避免绕过缓存导致 24h 不生效。
  *
  * 只有两组配置：
  * - menuItems  顶部导航菜单

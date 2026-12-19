@@ -23,6 +23,25 @@ const activeTab = ref<"ACTIVE" | "ARCHIVED">(
 const currentPage = ref(Math.max(1, parseInt(route.query.page as string) || 1));
 const pageSize = 10;
 
+// UTabs items 与 :ui 常量：避免每次渲染重建对象
+const ANNOUNCEMENT_TABS = [
+  {
+    label: "最新公告",
+    icon: "i-lucide-megaphone",
+    value: "ACTIVE",
+    slot: "active",
+  },
+  {
+    label: "归档公告",
+    icon: "i-lucide-archive",
+    value: "ARCHIVED",
+    slot: "archived",
+  },
+];
+const tabUi = { content: "mt-1" };
+const cardBodyUi = { body: "p-3 md:p-6" };
+const emptyCardUi = { body: "p-12 text-center" };
+
 const { data: announcementData, pending } = await useLazyFetch<{
   data: Announcement[];
   total: number;
@@ -93,23 +112,8 @@ watch(
     class="mb-6"
     color="primary"
     variant="link"
-    :ui="{
-      content: 'mt-1',
-    }"
-    :items="[
-      {
-        label: '最新公告',
-        icon: 'i-lucide-megaphone',
-        value: 'ACTIVE',
-        slot: 'active',
-      },
-      {
-        label: '归档公告',
-        icon: 'i-lucide-archive',
-        value: 'ARCHIVED',
-        slot: 'archived',
-      },
-    ]"
+    :ui="tabUi"
+    :items="ANNOUNCEMENT_TABS"
     @update:model-value="switchTab($event as 'ACTIVE' | 'ARCHIVED')"
   >
     <!-- 最新公告 -->
@@ -118,9 +122,7 @@ watch(
         <UCard
           v-for="i in 3"
           :key="i"
-          :ui="{
-            body: 'p-3 md:p-6',
-          }"
+          :ui="cardBodyUi"
         >
           <div class="flex items-start gap-4 mb-6">
             <USkeleton class="size-10 bg-accented"></USkeleton>
@@ -136,9 +138,7 @@ watch(
 
       <UCard
         v-else-if="announcements.length === 0"
-        :ui="{
-          body: 'p-12 text-center',
-        }"
+        :ui="emptyCardUi"
         variant="subtle"
       >
         <Megaphone class="w-12 h-12 mx-auto text-muted mb-3" />
@@ -152,9 +152,7 @@ watch(
           as="NuxtLink"
           :to="`/announcement/${item.id}`"
           class="block transition-colors hover:border-primary-500/50"
-          :ui="{
-            body: 'p-3 md:p-6',
-          }"
+          :ui="cardBodyUi"
         >
           <div class="flex items-center gap-4">
             <div
@@ -209,9 +207,7 @@ watch(
         <UCard
           v-for="i in 3"
           :key="i"
-          :ui="{
-            body: 'p-3 md:p-6',
-          }"
+          :ui="cardBodyUi"
         >
           <div class="flex items-start gap-4 mb-6">
             <USkeleton class="size-10 bg-accented"></USkeleton>
@@ -227,9 +223,7 @@ watch(
 
       <UCard
         v-else-if="announcements.length === 0"
-        :ui="{
-          body: 'p-12 text-center',
-        }"
+        :ui="emptyCardUi"
         variant="subtle"
       >
         <Megaphone class="w-12 h-12 mx-auto text-muted mb-3" />
@@ -243,9 +237,7 @@ watch(
           as="NuxtLink"
           :to="`/announcement/${item.id}`"
           class="block transition-colors hover:border-primary-500/50"
-          :ui="{
-            body: 'p-3 md:p-6',
-          }"
+          :ui="cardBodyUi"
         >
           <div class="flex items-center gap-4">
             <div

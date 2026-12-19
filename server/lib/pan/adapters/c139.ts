@@ -1,19 +1,19 @@
 /**
  * 中国移动云盘（139）适配器
  */
+import type { H3Event } from "h3";
 import { C139Client } from "@netdisk-sdk/c139-sdk";
-import type { H3Event, EventHandlerRequest } from "h3";
-import type { PanAccount } from "#server/lib/accountCache";
+import type { PanAccount } from "#server/lib/account-cache";
 import { disableSource } from "#server/utils/source";
-import { filterAdFiles } from "../ad-filter";
-import { renderTree, sortEntries } from "../tree";
+import { filterAdFiles } from "#server/lib/pan/ad-filter";
+import { renderTree, sortEntries } from "#server/lib/pan/tree";
 import type {
   PanFile,
   ParsedShare,
   TransferContext,
   TransferResult,
-} from "../types";
-import type { DeleteItem, PanAdapter } from "./types";
+} from "#server/lib/pan/types";
+import type { DeleteItem, PanAdapter } from "#server/lib/pan/adapters/types";
 
 function requireCookie(cookie: string | undefined, message: string): string {
   if (!cookie) {

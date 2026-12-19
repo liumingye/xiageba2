@@ -1,4 +1,4 @@
-import { getConfigValue, setConfigValue } from "#server/lib/configCache";
+import { getConfigValue, setConfigValue } from "#server/lib/config-cache";
 
 export interface WechatConfig {
   enabled: boolean;

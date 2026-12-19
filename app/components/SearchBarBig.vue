@@ -22,6 +22,23 @@ const isMounted = useMounted();
 
 const MAX_KEYWORD_LENGTH = 30;
 
+// 搜索类型按钮：常量提升，避免输入框每次按键重渲染时重建（数组内含组件引用）
+const SEARCH_TYPE_BUTTONS = [
+  { type: "resource", icon: FolderOpen, title: "搜索资源" },
+  { type: "music", icon: Music, title: "搜索音乐" },
+  { type: "ai", icon: Sparkles, title: "AI 搜索" },
+] as const;
+
+// :ui 常量：避免模板每次渲染重建对象
+const inputUi = {
+  root: "mt-1 w-full",
+  base: "placeholder:text-dimmed text-lg p-0 rounded-none",
+};
+const pillBtnUi = { base: "rounded-full" };
+const searchBtnUi = {
+  base: "rounded-full shadow-md shadow-primary-500/30 cursor-pointer",
+};
+
 const searchQuery = ref(props.modelValue || "");
 const isInputFocused = ref(false);
 const showSuggestions = ref(false);
@@ -139,10 +156,7 @@ defineExpose({
         variant="none"
         size="xl"
         autofocus
-        :ui="{
-          root: 'mt-1 w-full',
-          base: 'placeholder:text-dimmed text-lg p-0 rounded-none',
-        }"
+        :ui="inputUi"
         @keydown="handleKeydown"
         @focus="
           () => {
@@ -164,30 +178,14 @@ defineExpose({
           <ClientOnly>
             <UTooltip
               ignoreNonKeyboardFocus
-              v-for="item in [
-                {
-                  type: 'resource',
-                  icon: FolderOpen,
-                  title: '搜索资源',
-                },
-                {
-                  type: 'music',
-                  icon: Music,
-                  title: '搜索音乐',
-                },
-                {
-                  type: 'ai',
-                  icon: Sparkles,
-                  title: 'AI 搜索',
-                },
-              ]"
+              v-for="item in SEARCH_TYPE_BUTTONS"
               :key="item.type"
               :text="item.title"
             >
               <UButton
                 color="neutral"
                 variant="soft"
-                :ui="{ base: 'rounded-full' }"
+                :ui="pillBtnUi"
                 square
                 size="lg"
                 :active="searchType === item.type"
@@ -216,7 +214,7 @@ defineExpose({
             variant="ghost"
             square
             size="lg"
-            :ui="{ base: 'rounded-full' }"
+            :ui="pillBtnUi"
             aria-label="清除"
             @click="clearInput"
           >
@@ -227,9 +225,7 @@ defineExpose({
             variant="solid"
             square
             size="lg"
-            :ui="{
-              base: 'rounded-full shadow-md shadow-primary-500/30 cursor-pointer',
-            }"
+            :ui="searchBtnUi"
             aria-label="搜索"
             @click.stop="handleSearch()"
           >

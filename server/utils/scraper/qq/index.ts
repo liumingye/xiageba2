@@ -1,5 +1,5 @@
-import { MusicScraper, type ScrapeResult, type SearchResult } from "../index";
-import { parseTools } from "../utils";
+import { MusicScraper, type ScrapeResult, type SearchResult } from "#server/utils/scraper/index";
+import { parseTools } from "#server/utils/scraper/utils";
 
 const MUSICU_URL = "https://u.y.qq.com/cgi-bin/musicu.fcg";
 

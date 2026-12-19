@@ -1,7 +1,7 @@
 import { createHmac } from "crypto";
-import { readAdminSecret } from "#server/lib/adminSecret";
-import { getConfigValue } from "#server/lib/configCache";
-import { safeEqual } from "#server/lib/safeEqual";
+import { readAdminSecret } from "#server/lib/admin-secret";
+import { getConfigValue } from "#server/lib/config-cache";
+import { safeEqual } from "#server/lib/safe-equal";
 
 /**
  * BOT 防御核心库（纯逻辑，不依赖 h3 / nitro 自动导入，可直接被 vitest 测试）
@@ -102,7 +102,22 @@ export function listCaptchaProviders(): CaptchaProvider[] {
   return [...captchaProviders.values()];
 }
 
-// —— Cloudflare Turnstile ——
+/** 各 provider 的二次校验都是 form-urlencoded POST，差别只在地址与表单内容 */
+function formPost(
+  url: string,
+  body: URLSearchParams,
+): { url: string; init: RequestInit } {
+  return {
+    url,
+    init: {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    },
+  };
+}
+
+// ============ Cloudflare Turnstile ============
 const TURNSTILE_SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js";
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
@@ -117,14 +132,7 @@ registerCaptchaProvider({
     if (typeof token !== "string" || !token) return null;
     const body = new URLSearchParams({ secret: secretKey, response: token });
     if (remoteIp) body.set("remoteip", remoteIp);
-    return {
-      url: TURNSTILE_VERIFY_URL,
-      init: {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: body.toString(),
-      },
-    };
+    return formPost(TURNSTILE_VERIFY_URL, body);
   },
   parseVerifyResult(json) {
     return (
@@ -135,7 +143,7 @@ registerCaptchaProvider({
   },
 });
 
-// —— 极验行为验证 4.0 ——
+// ============ 极验行为验证 4.0 ============
 // 二次校验：POST {verifyUrl}?captcha_id=<id>，form-urlencoded：
 //   lot_number / captcha_output / pass_token / gen_time / sign_token
 //   sign_token = HMAC-SHA256(lot_number, key=captcha_key) 的 hex
@@ -173,14 +181,10 @@ registerCaptchaProvider({
       gen_time: t.gen_time as string,
       sign_token: signToken,
     });
-    return {
-      url: `${GEETEST4_VERIFY_URL}?captcha_id=${encodeURIComponent(siteKey)}`,
-      init: {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: body.toString(),
-      },
-    };
+    return formPost(
+      `${GEETEST4_VERIFY_URL}?captcha_id=${encodeURIComponent(siteKey)}`,
+      body,
+    );
   },
   parseVerifyResult(json) {
     return (
@@ -210,7 +214,7 @@ export function isKnownProtectedApi(path: string): boolean {
   return protectedApiRegistry.has(path);
 }
 
-// —— 内置受保护接口（后续新增在此登记，并在对应 handler 顶部调用 assertBotDefense）——
+// ============ 内置受保护接口（后续新增在此登记，并在对应 handler 顶部调用 assertBotDefense） ============
 registerProtectedApi({
   path: "/api/source/geturl",
   label: "获取下载链接",
@@ -378,7 +382,7 @@ export function validateBotDefenseConfig(
   };
 }
 
-/** 读取运行时配置（configCache 带 24h 内存缓存，保存时会同步刷新） */
+/** 读取运行时配置（config-cache 带 24h 内存缓存，保存时会同步刷新） */
 export async function getBotDefenseConfig(): Promise<BotDefenseConfig> {
   return parseBotDefenseConfig(
     await getConfigValue(BOT_DEFENSE_CONFIG_KEY),

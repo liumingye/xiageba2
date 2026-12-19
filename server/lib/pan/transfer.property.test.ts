@@ -45,7 +45,7 @@ vi.mock("#server/lib/pan-instance", () => ({
   },
 }));
 
-vi.mock("#server/lib/accountCache", () => ({
+vi.mock("#server/lib/account-cache", () => ({
   getRandomAccountByType: async () => {
     h.accountCalls++;
     return { id: 1, type: "quark" };
@@ -81,8 +81,8 @@ vi.stubGlobal("createError", (options: any) =>
   Object.assign(new Error(options?.message ?? "error"), options),
 );
 
-const { transferShareUrl } = await import("./transfer");
-const { ALLOWED_HOSTS } = await import("./share-url");
+const { transferShareUrl } = await import("#server/lib/pan/transfer");
+const { ALLOWED_HOSTS } = await import("#server/lib/pan/share-url");
 
 const RUNS = { numRuns: 300 };
 

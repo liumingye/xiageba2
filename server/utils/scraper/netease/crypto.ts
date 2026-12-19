@@ -1,4 +1,6 @@
-// https://github.com/Binaryify/NeteaseCloudMusicApi/blob/master/util/crypto.js
+/**
+ * https://github.com/Binaryify/NeteaseCloudMusicApi/blob/master/util/crypto.js
+ */
 import {
   createCipheriv,
   publicEncrypt,

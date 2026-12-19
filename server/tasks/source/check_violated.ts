@@ -1,4 +1,4 @@
-import { getEnabledAccountsByType } from "#server/lib/accountCache";
+import { getEnabledAccountsByType } from "#server/lib/account-cache";
 import { getClientByAccount } from "#server/lib/pan-instance";
 import { QuarkUCClient } from "@netdisk-sdk/quarkuc-sdk";
 import { acquireLock } from "#server/lib/lock";

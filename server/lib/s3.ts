@@ -6,7 +6,7 @@ import {
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
 import { prisma } from "#server/lib/prisma";
-import { withKeyLock } from "#server/lib/keyedLock";
+import { withKeyLock } from "#server/lib/keyed-lock";
 
 interface S3ConfigRow {
   id: number;
@@ -249,15 +249,7 @@ export async function listFiles(
     prisma.storageFile.count({ where }),
   ]);
 
-  const data: S3FileItem[] = rows.map((r) => ({
-    id: r.id,
-    key: r.path,
-    name: r.name,
-    size: r.size,
-    mimeType: r.mimeType,
-    lastModified: r.createdAt.toISOString(),
-    url: r.url,
-  }));
+  const data: S3FileItem[] = rows.map(toFileItem);
 
   return { data, total, page, pageSize };
 }
@@ -278,15 +270,7 @@ export async function uploadFile(
     where: { configId, path: fullKey, isDeleted: false },
   });
   if (existing) {
-    return {
-      id: existing.id,
-      key: existing.path,
-      name: existing.name,
-      size: existing.size,
-      mimeType: existing.mimeType,
-      lastModified: existing.createdAt.toISOString(),
-      url: existing.url,
-    };
+    return toFileItem(existing);
   }
 
   const command = new PutObjectCommand({
@@ -348,15 +332,7 @@ export async function uploadFile(
     throw err;
   }
 
-  return {
-    id: record.id,
-    key: record.path,
-    name: record.name,
-    size: record.size,
-    mimeType: record.mimeType,
-    lastModified: record.createdAt.toISOString(),
-    url: record.url,
-  };
+  return toFileItem(record);
 }
 
 /** 删除文件：先标记 DB 软删除，再调用 S3 删除 */

@@ -59,7 +59,7 @@ vi.mock("#server/utils/jieba", () => ({
 
 vi.stubGlobal("createError", (o: any) => Object.assign(new Error(o.message), o));
 
-const { searchMusicByKeyword, createMusic } = await import("./musicService");
+const { searchMusicByKeyword, createMusic } = await import("#server/lib/music-service");
 
 const pagination = { page: 1, pageSize: 20, skip: 0 };
 

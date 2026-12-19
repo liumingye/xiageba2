@@ -1,5 +1,5 @@
 import { type Transporter, createTransport } from "nodemailer";
-import { getConfigValue } from "#server/lib/configCache";
+import { getConfigValue } from "#server/lib/config-cache";
 
 interface EmailConfig {
   host: string;

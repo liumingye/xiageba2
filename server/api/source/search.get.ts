@@ -8,9 +8,9 @@ import {
   getResourceFileExtensions,
   normalizeResourceFileTypes,
 } from "#shared/resource-file-types";
-import { automaton_websearch_filter_keywords } from "#server/lib/simpleAC";
+import { automaton_websearch_filter_keywords } from "#server/lib/simple-ac";
 import { getRedisCache, setRedisCache } from "#server/lib/redis";
-import { getCategoryNameMap } from "#server/lib/categoryCache";
+import { getCategoryNameMap } from "#server/lib/category-cache";
 import { Prisma } from "@@/prisma/generated";
 import { prisma } from "#server/lib/prisma";
 import { type ISourceItem } from "#shared/type";

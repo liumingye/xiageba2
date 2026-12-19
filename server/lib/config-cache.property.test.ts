@@ -1,7 +1,7 @@
 /**
  * 配置读写的属性测试（配置合并 / 缓存一致性）。
  *
- * 覆盖的历史修复（configCache.ts 顶部注释里的两条硬约束）：
+ * 覆盖的历史修复（config-cache.ts 顶部注释里的两条硬约束）：
  * 1. 冷缓存写入时，绝不能用「只含本次 key 的 Map」当全量缓存锁 24h，
  *    否则其余配置（redis_host / aes_key / pancheck_servers）会凭空读成空串。
  * 2. 批量写入必须整批事务化；value 为 undefined 表示「不修改」，
@@ -64,7 +64,7 @@ const {
   getConfigValue,
   setConfigValue,
   setConfigValues,
-} = await import("./configCache");
+} = await import("#server/lib/config-cache");
 
 beforeEach(() => {
   h.db.clear();

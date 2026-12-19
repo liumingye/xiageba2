@@ -41,7 +41,7 @@ describe("auth token（双 token）", () => {
 
   // 延迟 import：确保 beforeEach 已设置 env，再触发模块加载
   async function importAuth() {
-    return await import("./auth");
+    return await import("#server/utils/auth");
   }
 
   describe("generateAccessToken", () => {

@@ -28,7 +28,7 @@ vi.mock("#server/lib/prisma", () => ({
   },
 }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValues: async () => {
     if (h.configError) throw h.configError;
     return { redis_host: h.redisHost };
@@ -44,7 +44,7 @@ vi.stubGlobal("defineEventHandler", (fn: any) => fn);
 // 接口内有模块级 PG 冷却状态，每个用例都要拿到干净的模块实例
 const loadHandler = async () => {
   vi.resetModules();
-  const { default: handler } = await import("./services.get");
+  const { default: handler } = await import("#server/api/admin/system/services.get");
   return handler as unknown as (event: any) => Promise<any>;
 };
 

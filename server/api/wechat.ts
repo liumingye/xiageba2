@@ -4,11 +4,11 @@ import {
   createCipheriv,
   randomBytes,
 } from "node:crypto";
-import { getWechatConfig } from "#server/lib/wechatConfig";
+import { getWechatConfig } from "#server/lib/wechat-config";
 import { prisma } from "#server/lib/prisma";
 import { buildTsQuery, cutForSearch } from "#server/utils/jieba";
-import { automaton_websearch_filter_keywords } from "#server/lib/simpleAC";
-import { safeEqual } from "#server/lib/safeEqual";
+import { automaton_websearch_filter_keywords } from "#server/lib/simple-ac";
+import { safeEqual } from "#server/lib/safe-equal";
 
 const MAX_KEYWORD_LENGTH = 30;
 const MIN_KEYWORD_LENGTH = 2;

@@ -3,7 +3,7 @@ import {
   KeyLockTimeoutError,
   __resetKeyLocks,
   withKeyLock,
-} from "./keyedLock";
+} from "#server/lib/keyed-lock";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

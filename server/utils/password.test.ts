@@ -2,7 +2,7 @@
 // 对应源码：server/utils/password.ts
 
 import { describe, expect, it } from "vitest";
-import { hashPassword, verifyPassword } from "./password";
+import { hashPassword, verifyPassword } from "#server/utils/password";
 
 // 匹配源码常量：salt 16 字节 → 32 hex 字符；hash 16 字节 → 32 hex 字符
 const SALT_HEX_LEN = 32;

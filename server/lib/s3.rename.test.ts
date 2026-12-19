@@ -148,7 +148,7 @@ vi.stubGlobal("createError", (options: any) =>
   Object.assign(new Error(options.message), options),
 );
 
-const { renameFile } = await import("./s3");
+const { renameFile } = await import("#server/lib/s3");
 
 const makeRow = (id: string, path: string) => ({
   id,

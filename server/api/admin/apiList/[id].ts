@@ -1,5 +1,5 @@
 import { prisma } from "#server/lib/prisma";
-import { normalizeApiListBody } from "#server/lib/apiList";
+import { normalizeApiListBody } from "#server/lib/api-list";
 
 export default defineEventHandler(async (event) => {
   const id = event.context.params?.id as string;

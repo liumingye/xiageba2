@@ -100,6 +100,29 @@ const sortOptions = [
   { value: "oldest", label: "最早排序" },
 ];
 
+// 搜索类型 tab：常量提升，避免模板每次渲染重建数组
+const SEARCH_TYPE_TABS = [
+  { type: "resource", label: "搜资源", icon: "i-lucide-folder" },
+  { type: "music", label: "搜音乐", icon: "i-lucide-music" },
+  { type: "ai", label: "AI 搜索", icon: "i-lucide-sparkles" },
+] as const;
+
+// UCard :ui 常量：避免 v-for 每行每次渲染都重建对象
+const musicCardUi = { body: "p-0!" };
+const skeletonCardUi = { body: "p-3!" };
+
+// 本地资源 tab 支持的网盘筛选值：Set 常量查找，避免模板每次渲染重建数组
+const LOCAL_TAB_PANS = new Set([
+  "all",
+  "quark",
+  "baidu",
+  "uc",
+  "xunlei",
+  "ali",
+  "guangya",
+  "139",
+]);
+
 // 是否有筛选条件
 const hasFilters = computed(() => {
   return (
@@ -220,6 +243,16 @@ const highlightedResults = computed(() =>
     item,
     titleHtml: highlight(item.title),
     menuHtml: item.menu ? highlight(item.menu) : "",
+  })),
+);
+
+// 音乐结果同样预计算高亮：每次重渲染不对标题/歌手/专辑重跑正则
+const highlightedMusicResults = computed(() =>
+  (results.value as MusicSearch[]).map((music) => ({
+    music,
+    titleHtml: highlight(music.title),
+    artistHtml: highlight(music.artist),
+    albumHtml: music.album ? highlight(music.album) : "",
   })),
 );
 
@@ -411,23 +444,8 @@ watch(
   <!-- 搜索类型 tab -->
   <div class="flex items-center gap-2 mb-4">
     <UButton
-      v-for="item in [
-        {
-          type: 'resource',
-          label: '搜资源',
-          icon: 'i-lucide-folder',
-        },
-        {
-          type: 'music',
-          label: '搜音乐',
-          icon: 'i-lucide-music',
-        },
-        {
-          type: 'ai',
-          label: 'AI 搜索',
-          icon: 'i-lucide-sparkles',
-        },
-      ]"
+      v-for="item in SEARCH_TYPE_TABS"
+      :key="item.type"
       variant="soft"
       color="neutral"
       @click="switchType(item.type)"
@@ -490,7 +508,7 @@ watch(
           :key="i"
           as="article"
           class="animate-pulse"
-          :ui="{ body: 'p-3!' }"
+          :ui="skeletonCardUi"
         >
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 bg-accented rounded-lg" />
@@ -538,20 +556,22 @@ watch(
           </div>
 
           <UCard
-            v-for="music in <MusicSearch[]>results"
-            :key="music.id"
+            v-for="entry in highlightedMusicResults"
+            :key="entry.music.id"
             as="article"
             class="hover:ring-primary/50"
             role="article"
-            :ui="{ body: 'p-0!' }"
+            :ui="musicCardUi"
           >
             <NuxtLink
-              :to="`/music/${music.id}`"
+              :to="`/music/${entry.music.id}`"
               class="flex items-center gap-3 p-3"
             >
               <img
-                :src="music.cover || config.app.baseURL + 'img/cover.png'"
-                :alt="music.title"
+                :src="
+                  entry.music.cover || config.app.baseURL + 'img/cover.png'
+                "
+                :alt="entry.music.title"
                 class="w-12 h-12 rounded-lg object-cover"
                 width="48"
                 height="48"
@@ -565,19 +585,19 @@ watch(
               <div class="flex-1 min-w-0">
                 <h3
                   class="text-sm font-medium truncate"
-                  v-html="highlight(music.title)"
+                  v-html="entry.titleHtml"
                 />
                 <p class="text-xs text-muted truncate">
-                  <span v-html="highlight(music.artist)" /><span
-                    v-if="music.album"
+                  <span v-html="entry.artistHtml" /><span
+                    v-if="entry.music.album"
                   >
-                    - <span v-html="highlight(music.album)"
-                  /></span>
+                    - <span v-html="entry.albumHtml" />
+                  </span>
                 </p>
                 <div class="flex mt-0.5">
                   <span
-                    v-if="music.quality"
-                    v-for="q in music.quality"
+                    v-if="entry.music.quality"
+                    v-for="q in entry.music.quality"
                     :key="q"
                     class="badge"
                   >
@@ -682,20 +702,7 @@ watch(
             </div>
           </template>
 
-          <template
-            v-if="
-              [
-                'all',
-                'quark',
-                'baidu',
-                'uc',
-                'xunlei',
-                'ali',
-                'guangya',
-                '139',
-              ].includes(panFilter)
-            "
-          >
+          <template v-if="LOCAL_TAB_PANS.has(panFilter)">
             <div v-if="currentPage === 1" class="flex items-center gap-2 my-3">
               <Folder class="size-4 text-primary" />
               <h2 class="text-muted text-sm">本地资源</h2>

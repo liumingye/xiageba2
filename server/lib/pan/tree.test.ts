@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { renderTree, sortEntries, toIsDir } from "./tree";
-import type { PanFile } from "./types";
+import { renderTree, sortEntries, toIsDir } from "#server/lib/pan/tree";
+import type { PanFile } from "#server/lib/pan/types";
 
 const file = (id: string, name: string): PanFile => ({ id, name, isDir: false });
 const dir = (id: string, name: string): PanFile => ({ id, name, isDir: true });

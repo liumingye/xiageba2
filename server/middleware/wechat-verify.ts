@@ -1,4 +1,4 @@
-import { getWechatConfig } from "#server/lib/wechatConfig";
+import { getWechatConfig } from "#server/lib/wechat-config";
 
 const MP_VERIFY_RE = /^\/MP_verify_[A-Za-z0-9]+\.txt$/;
 

@@ -1,5 +1,5 @@
 import { createConfigKVHandler } from "#server/utils/admin";
-import { initAutomaton_websearch_filter_keywords } from "#server/lib/simpleAC";
+import { initAutomaton_websearch_filter_keywords } from "#server/lib/simple-ac";
 
 const CONFIG_KEYS = ["websearch_filter_keywords"];
 

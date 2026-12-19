@@ -1,6 +1,6 @@
-import { automaton_ad_filter } from "#server/lib/simpleAC";
-import { getConfigValue } from "#server/lib/configCache";
-import type { PanFile } from "./types";
+import { automaton_ad_filter } from "#server/lib/simple-ac";
+import { getConfigValue } from "#server/lib/config-cache";
+import type { PanFile } from "#server/lib/pan/types";
 
 /**
  * 转存后的广告文件清理。

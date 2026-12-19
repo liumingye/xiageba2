@@ -3,7 +3,7 @@ import type {
   PanClient,
   TempCredentials,
 } from "#server/lib/pan/adapters/types";
-import type { PanAccount } from "#server/lib/accountCache";
+import type { PanAccount } from "#server/lib/account-cache";
 
 // 客户端过期时间，单位：小时
 const CLIENT_EXPIRE_HOURS = 0.5;

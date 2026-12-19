@@ -59,7 +59,7 @@ vi.stubGlobal("defineEventHandler", (fn: any) => fn);
 vi.stubGlobal("readBody", async () => h.body);
 vi.stubGlobal("createError", (o: any) => ({ ...o }));
 
-const { default: handler } = await import("./check");
+const { default: handler } = await import("#server/api/source/check");
 
 const fakeEvent = () => ({ method: "POST", headers: { set: () => {} } });
 

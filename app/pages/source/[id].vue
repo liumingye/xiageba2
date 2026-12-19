@@ -17,6 +17,13 @@ const { share, isSupported: isShareSupported } = useShare();
 const route = useRoute();
 const router = useRouter();
 
+// UCard :ui 常量：避免每次渲染重建对象
+const loadingCardUi = { body: "sm:p-6 p-3 animate-pulse" };
+const mainCardUi = { body: "flex flex-col gap-6" };
+const similarCardUi = { body: "md:p-6 p-3" };
+const missingCardUi = { body: "space-y-4 text-center" };
+const actionCardUi = { root: "mt-6", body: "sm:p-6 p-3 flex gap-2" };
+
 // 使用响应式 computed，保证 SPA 内 /source/A → /source/B 切换时 useFetch 会重新请求
 const sourceId = computed(() => route.params.id as string);
 
@@ -195,11 +202,7 @@ onMounted(() => {
 
 <template>
   <div v-if="loading" class="space-y-6" aria-busy="true" aria-label="正在加载">
-    <UCard
-      :ui="{
-        body: 'sm:p-6 p-3 animate-pulse',
-      }"
-    >
+    <UCard :ui="loadingCardUi">
       <template #header>
         <div class="flex flex-col gap-6">
           <div class="space-y-3">
@@ -224,11 +227,7 @@ onMounted(() => {
   </div>
 
   <div v-else-if="source" class="space-y-6">
-    <UCard
-      :ui="{
-        body: 'flex flex-col gap-6',
-      }"
-    >
+    <UCard :ui="mainCardUi">
       <template #header>
         <div class="flex-1 min-w-0">
           <h1 class="text-xl font-semibold mb-2 line-clamp-2">
@@ -357,9 +356,7 @@ onMounted(() => {
 
     <UCard
       v-if="similarList.length"
-      :ui="{
-        body: 'md:p-6 p-3',
-      }"
+      :ui="similarCardUi"
     >
       <template #header>
         <h4>相似资源</h4>
@@ -380,24 +377,14 @@ onMounted(() => {
     </UCard>
   </div>
 
-  <UCard
-    v-else
-    :ui="{
-      body: 'space-y-4 text-center',
-    }"
-  >
+  <UCard v-else :ui="missingCardUi">
     <FolderOpen class="size-16 text-toned mx-auto" />
     <h2 class="text-lg font-medium text-toned">资源不存在</h2>
     <p class="text-sm text-muted">该资源可能已被删除或不存在</p>
     <UButton size="lg" @click="goBack"> 返回上一页 </UButton>
   </UCard>
 
-  <UCard
-    :ui="{
-      root: 'mt-6',
-      body: 'sm:p-6 p-3 flex gap-2',
-    }"
-  >
+  <UCard :ui="actionCardUi">
     <UButton
       icon="i-lucide-arrow-left"
       block

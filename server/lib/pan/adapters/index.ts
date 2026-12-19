@@ -5,13 +5,13 @@
  * pan-instance / geturl / tree / list-dir / clean_temp / pan-info / check-account
  * 等调用点全部通过 getAdapterByType / getAdapterByClient 取适配器，不再写分支。
  */
-import type { PanType } from "../types";
-import type { PanAdapter, PanClient } from "./types";
-import { quarkUCAdapter } from "./quarkuc";
-import { baiduAdapter } from "./baidu";
-import { xunleiAdapter } from "./xunlei";
-import { guangyaAdapter } from "./guangya";
-import { c139Adapter } from "./c139";
+import type { PanType } from "#server/lib/pan/types";
+import type { PanAdapter, PanClient } from "#server/lib/pan/adapters/types";
+import { quarkUCAdapter } from "#server/lib/pan/adapters/quarkuc";
+import { baiduAdapter } from "#server/lib/pan/adapters/baidu";
+import { xunleiAdapter } from "#server/lib/pan/adapters/xunlei";
+import { guangyaAdapter } from "#server/lib/pan/adapters/guangya";
+import { c139Adapter } from "#server/lib/pan/adapters/c139";
 
 export const PAN_ADAPTERS: PanAdapter[] = [
   quarkUCAdapter,

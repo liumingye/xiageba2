@@ -37,7 +37,7 @@ vi.mock("#server/utils/bot-defense", () => ({
   assertBotDefense: async () => {},
 }));
 
-vi.mock("#server/lib/accountCache", () => ({
+vi.mock("#server/lib/account-cache", () => ({
   getRandomAccountByType: async () => ({ id: 1, type: "baidu" }),
 }));
 
@@ -58,7 +58,7 @@ vi.stubGlobal("createError", (options: any) =>
   Object.assign(new Error(options?.message ?? "error"), options),
 );
 
-const handler = (await import("./tree.get")).default;
+const handler = (await import("#server/api/source/tree.get")).default;
 
 const event = { context: {}, method: "GET" } as any;
 

@@ -1,14 +1,14 @@
 // SimpleAC 多模式匹配自动机测试
-// 对应源码：server/lib/simpleAC.ts
+// 对应源码：server/lib/simple-ac.ts
 //
 // 注意：源码顶层调用 initAutomaton_websearch_filter_keywords()，触发
-// #server/lib/configCache 的 getConfigValue（依赖 Prisma）。
-// 这里用 vi.mock 在模块加载前替换 configCache，避免数据库依赖。
+// #server/lib/config-cache 的 getConfigValue（依赖 Prisma）。
+// 这里用 vi.mock 在模块加载前替换 config-cache，避免数据库依赖。
 
 import { describe, expect, it, vi } from "vitest";
 
 // mock 必须在 import 之前；vi.mock 会被提升到文件顶部执行
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValue: vi.fn().mockResolvedValue(""),
 }));
 
@@ -19,8 +19,8 @@ import {
   websearch_filter_keywords_list,
   initAutomaton_ad_filter,
   automaton_ad_filter,
-} from "./simpleAC";
-import { getConfigValue } from "#server/lib/configCache";
+} from "#server/lib/simple-ac";
+import { getConfigValue } from "#server/lib/config-cache";
 
 describe("SimpleAC", () => {
   describe("构造与边界", () => {

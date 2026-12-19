@@ -1,4 +1,4 @@
-import { testWebSearchConfig } from "#server/lib/webSearch";
+import { testWebSearchConfig } from "#server/lib/web-search";
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);

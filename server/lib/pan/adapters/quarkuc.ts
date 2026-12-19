@@ -1,28 +1,28 @@
 /**
  * 夸克/UC 网盘适配器（两家同 SDK 同流程，合并实现）
  */
+import type { H3Event } from "h3";
 import { QuarkUCClient } from "@netdisk-sdk/quarkuc-sdk";
 import type {
   QuarkUCFSApi,
   ISaveTaskStateResult,
 } from "@netdisk-sdk/quarkuc-sdk";
-import type { H3Event, EventHandlerRequest } from "h3";
-import type { PanAccount } from "#server/lib/accountCache";
+import type { PanAccount } from "#server/lib/account-cache";
 import { disableSource } from "#server/utils/source";
-import { scheduleAdCleanup, filterAdFiles } from "../ad-filter";
-import { renderTree } from "../tree";
-import { paginate } from "../paginate";
+import { scheduleAdCleanup, filterAdFiles } from "#server/lib/pan/ad-filter";
+import { renderTree } from "#server/lib/pan/tree";
+import { paginate } from "#server/lib/pan/paginate";
 import type {
   PanFile,
   ParsedShare,
   TransferContext,
   TransferResult,
-} from "../types";
+} from "#server/lib/pan/types";
 import type {
   DeleteItem,
   PanAdapter,
   TempCredentials,
-} from "./types";
+} from "#server/lib/pan/adapters/types";
 
 function requireCookie(cookie: string | undefined, message: string): string {
   if (!cookie) {

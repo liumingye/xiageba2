@@ -16,7 +16,7 @@ vi.stubGlobal("fetch", h.fetchMock);
 
 const load = async () => {
   vi.resetModules();
-  return await import("./exaSearch");
+  return await import("#server/lib/exa-search");
 };
 
 /** 构造一个 MCP SSE 响应 */

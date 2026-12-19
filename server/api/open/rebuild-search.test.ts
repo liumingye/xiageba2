@@ -45,13 +45,13 @@ vi.stubGlobal("getQuery", () => h.query);
 vi.stubGlobal("createError", (o: any) => Object.assign(new Error(o.message), o));
 
 const { getSearchRebuildTask } = await import("#server/lib/rebuild-search");
-const { default: openPost } = await import("./rebuild-search.post");
-const { default: openStatus } = await import("./rebuild-status.get");
+const { default: openPost } = await import("#server/api/open/rebuild-search.post");
+const { default: openStatus } = await import("#server/api/open/rebuild-status.get");
 const { default: adminMusicPost } = await import(
-  "../admin/music/rebuild-search.post"
+  "#server/api/admin/music/rebuild-search.post"
 );
 const { default: adminSourcePost } = await import(
-  "../admin/source/rebuild-search.post"
+  "#server/api/admin/source/rebuild-search.post"
 );
 
 const tick = () => new Promise((r) => setTimeout(r, 20));

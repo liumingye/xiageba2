@@ -42,9 +42,7 @@ export interface QrLoginResult {
   message?: string;
 }
 
-// ---------------------------------------------------------------------------
-// 策略表
-// ---------------------------------------------------------------------------
+// ============ 策略表 ============
 
 interface QrStrategy {
   /** 获取登录 token 的接口 */
@@ -99,14 +97,12 @@ function cookieArrayToString(cookies: string[]): string {
   return cookies.join("; ");
 }
 
-// ---------------------------------------------------------------------------
-// 夸克 / UC
+// ============ 夸克 / UC ============
 //
 // 两者共用同一套 CAS 流程，差异在域名、clientId、二维码参数和补全 __puus 的步骤。
 // 换 cookie 参考 2026-02 的 quarkdownloaderpro 实测实现：
 //   1. GET pan.quark.cn/account/info?st={service_ticket}&lw=scan  → 种登录 cookie
 //   2. 依次访问若干网盘页面补全 __puus（关键，缺它后续接口会失效）
-// ---------------------------------------------------------------------------
 
 /** 夸克与 UC 共用同一套 CAS 流程，仅地址/clientId/二维码模板不同 */
 function makeQuarkUCStrategy(
@@ -214,15 +210,13 @@ async function fetchQuarkUCCookie(
   return cookieArrayToString(cookies);
 }
 
-// ---------------------------------------------------------------------------
-// 百度（passport.baidu.com 新版流程）
+// ============ 百度（passport.baidu.com 新版流程） ============
 //
 // 旧接口 pan.baidu.com/api/qrcode/create 已下线（实测 404），改用 passport 新流程：
 //   1. GET passport.baidu.com/v2/api/getqrcode  → imgurl + sign(channel_id)
 //   2. GET passport.baidu.com/channel/unicast   → 扫码成功后返回 channel_v(内含 BDUSS)
 //   3. GET passport.baidu.com/v3/login/main/qrbdusslogin → 用 BDUSS 换完整 cookie
 // 二维码本身是图片直链（imgurl），由前端直接 <img> 加载，无需本地渲染。
-// ---------------------------------------------------------------------------
 
 const BAIDU_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.61 Safari/537.36";
@@ -411,9 +405,7 @@ const baiduStrategy: QrStrategy = {
   },
 };
 
-// ---------------------------------------------------------------------------
-// 策略注册
-// ---------------------------------------------------------------------------
+// ============ 策略注册 ============
 
 const STRATEGIES: Record<QrLoginType, QrStrategy> = {
   quark: makeQuarkUCStrategy({
@@ -450,22 +442,11 @@ const STRATEGIES: Record<QrLoginType, QrStrategy> = {
   baidu: baiduStrategy,
 };
 
-// ---------------------------------------------------------------------------
-// 对外接口
-// ---------------------------------------------------------------------------
+// ============ 对外接口 ============
 
 /** 判断是否支持扫码登录 */
 export function isQrLoginSupported(type: string): boolean {
   return type in STRATEGIES;
-}
-
-export interface QrCreateResult {
-  /** 会话标识（前端轮询时带回） */
-  sessionId: string;
-  /** 二维码内容：百度是图片直链，夸克/UC 是需要本地渲染的内容字符串 */
-  qrContent: string;
-  /** true 表示 qrContent 是图片 URL（前端直接 <img> 加载） */
-  isImageUrl: boolean;
 }
 
 /**

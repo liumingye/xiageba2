@@ -1,4 +1,4 @@
-import { getAppDownloadConfig } from "#server/lib/appConfig";
+import { getAppDownloadConfig } from "#server/lib/app-config";
 
 /**
  * 前台 APP 下载配置（公开读接口，供 /page/app 下载页使用）

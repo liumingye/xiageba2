@@ -1,6 +1,7 @@
 /**
  * 百度网盘适配器
  */
+import type { H3Event } from "h3";
 import {
   BaiduClient,
   parseShareParam,
@@ -13,23 +14,22 @@ import type {
   IOpenApiFileManagerResult,
   IFile as IBaiduFile,
 } from "@netdisk-sdk/baidu-sdk";
-import type { H3Event, EventHandlerRequest } from "h3";
-import type { PanAccount } from "#server/lib/accountCache";
+import type { PanAccount } from "#server/lib/account-cache";
 import {
   disableSource,
   updateRefreshTokenByAccountId,
 } from "#server/utils/source";
 import { BAIDU_CLIENT_ID, BAIDU_CLIENT_SECRET } from "#server/lib/const";
-import { scheduleAdCleanup, filterAdFiles } from "../ad-filter";
-import { renderTree, sortEntries, toIsDir } from "../tree";
-import { paginate } from "../paginate";
+import { scheduleAdCleanup, filterAdFiles } from "#server/lib/pan/ad-filter";
+import { renderTree, sortEntries, toIsDir } from "#server/lib/pan/tree";
+import { paginate } from "#server/lib/pan/paginate";
 import type {
   PanFile,
   ParsedShare,
   TransferContext,
   TransferResult,
-} from "../types";
-import type { DeleteItem, PanAdapter } from "./types";
+} from "#server/lib/pan/types";
+import type { DeleteItem, PanAdapter } from "#server/lib/pan/adapters/types";
 
 /**
  * 列出百度个人盘目录下所有文件（分页聚合，最多 5 页）

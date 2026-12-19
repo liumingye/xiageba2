@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
  * 密钥是公开的，任何人都能伪造后台令牌与验证码通行令牌。
  */
 
-import { readAdminSecret } from "./adminSecret";
+import { readAdminSecret } from "#server/lib/admin-secret";
 
 let original: string | undefined;
 

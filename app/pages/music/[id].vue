@@ -12,6 +12,11 @@ const config = useRuntimeConfig();
 const route = useRoute();
 const router = useRouter();
 
+// UCard :ui 常量：避免每次渲染重建对象
+const skeletonCardUi = { body: "p-6 animate-pulse" };
+const mainCardUi = { body: "p-6" };
+const lyricsCardUi = { body: "p-4 md:p-6" };
+
 // 使用响应式 computed，保证 SPA 内 /music/A → /music/B 切换时 useFetch 会重新请求
 const musicId = computed(() => route.params.id as string);
 
@@ -236,11 +241,7 @@ const isMobileTablet = computed(() => {
       aria-busy="true"
       aria-label="正在加载"
     >
-      <UCard
-        :ui="{
-          body: 'p-6 animate-pulse',
-        }"
-      >
+      <UCard :ui="skeletonCardUi">
         <div class="flex max-sm:flex-col gap-6 items-center sm:items-stretch">
           <div class="size-48 bg-accented rounded-xl" />
           <div
@@ -257,11 +258,7 @@ const isMobileTablet = computed(() => {
         </div>
       </UCard>
 
-      <UCard
-        :ui="{
-          body: 'p-6 animate-pulse',
-        }"
-      >
+      <UCard :ui="skeletonCardUi">
         <div class="h-5 bg-elevated rounded w-1/4 mb-4" />
         <div class="space-y-2">
           <div v-for="i in 3" :key="i" class="h-4 bg-accented rounded w-1/2" />
@@ -281,11 +278,7 @@ const isMobileTablet = computed(() => {
       <meta itemprop="image" :content="music.cover || ''" />
       <meta itemprop="url" :content="canonicalUrl" />
 
-      <UCard
-        :ui="{
-          body: 'p-6',
-        }"
-      >
+      <UCard :ui="mainCardUi">
         <div class="flex max-sm:flex-col gap-6 items-center sm:items-stretch">
           <div class="relative shrink-0">
             <img
@@ -412,9 +405,7 @@ const isMobileTablet = computed(() => {
       </UCard>
 
       <UCard
-        :ui="{
-          body: 'p-4 md:p-6',
-        }"
+        :ui="lyricsCardUi"
         itemscope
         itemtype="https://schema.org/lyrics"
       >

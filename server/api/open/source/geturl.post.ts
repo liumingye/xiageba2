@@ -1,5 +1,5 @@
 import { resolveGeturl } from "#server/lib/pan/geturl-core";
-import { parseOpenUrlOrId } from "#server/utils/openApi";
+import { parseOpenUrlOrId } from "#server/utils/open-api";
 
 /**
  * POST /api/open/source/geturl

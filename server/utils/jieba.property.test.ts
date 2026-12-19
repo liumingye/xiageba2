@@ -23,7 +23,7 @@ import {
   buildTsQuery,
   cutForSearch,
   isFillerToken,
-} from "./jieba";
+} from "#server/utils/jieba";
 
 const RUNS = { numRuns: 250 };
 

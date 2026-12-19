@@ -33,7 +33,7 @@ vi.stubGlobal("readBody", async () => h.body);
 
 process.env.ADMIN_SECRET = "test-admin-secret-not-for-production-use-only";
 
-const handler = (await import("./refresh.post")).default;
+const handler = (await import("#server/api/admin/refresh.post")).default;
 const { issueTokens, verifyTokenDetailed } = await import("#server/utils/auth");
 
 const ADMIN = {

@@ -1,4 +1,4 @@
-import { resolveTokenAdmin } from "#server/lib/adminToken";
+import { resolveTokenAdmin } from "#server/lib/admin-token";
 import { getTokenFromEvent, verifyTokenDetailed } from "#server/utils/auth";
 
 /**

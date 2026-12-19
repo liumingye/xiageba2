@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeApiListBody } from "./apiList";
+import { normalizeApiListBody } from "#server/lib/api-list";
 
 /**
  * apiList 请求体规范化测试

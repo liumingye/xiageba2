@@ -1,5 +1,5 @@
 /**
- * webSearch 的属性测试。
+ * web-search 的属性测试。
  *
  * 覆盖的不变量：
  * 1. normalizeSearchKeyword 幂等、有界、无首尾空白、是 trim 后的前缀
@@ -48,7 +48,7 @@ import {
   testWebSearchConfig,
   toWellFormedKeyword,
   webSearchConcurrent,
-} from "./webSearch";
+} from "#server/lib/web-search";
 
 const RUNS = { numRuns: 300 };
 

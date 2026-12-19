@@ -1,9 +1,9 @@
-import { getAllEnabledAccounts } from "#server/lib/accountCache";
+import { getAllEnabledAccounts } from "#server/lib/account-cache";
 import { getClientByAccount } from "#server/lib/pan-instance";
 import { getAdapterByClient } from "#server/lib/pan/adapters";
 import axios from "axios";
 import { acquireLock } from "#server/lib/lock";
-import { createAccountFailureTracker } from "#server/lib/accountHealth";
+import { createAccountFailureTracker } from "#server/lib/account-health";
 
 const TYPE_LABELS: Record<string, string> = {
   quark: "夸克网盘",

@@ -1,5 +1,5 @@
-import { getWechatConfig, saveWechatConfig } from "#server/lib/wechatConfig";
-import type { WechatConfig } from "#server/lib/wechatConfig";
+import { getWechatConfig, saveWechatConfig } from "#server/lib/wechat-config";
+import type { WechatConfig } from "#server/lib/wechat-config";
 
 export default defineEventHandler(async (event) => {
   const method = event.method;

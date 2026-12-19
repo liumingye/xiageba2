@@ -77,12 +77,12 @@ export const PAN_REGISTRY: readonly PanVendor[] = [
   },
   {
     type: "189",
-    searchLabel: "天翼网盘",
+    // searchLabel: "天翼网盘",
     hosts: ["cloud.189.cn", "ecloud.189.cn"],
   },
   {
     type: "123",
-    searchLabel: "123网盘",
+    // searchLabel: "123网盘",
     hosts: [
       "123pan.com",
       "www.123pan.com",
@@ -97,7 +97,7 @@ export const PAN_REGISTRY: readonly PanVendor[] = [
   },
   {
     type: "115",
-    searchLabel: "115网盘",
+    // searchLabel: "115网盘",
     hosts: ["115.com", "www.115.com", "115cdn.com", "www.115cdn.com"],
   },
   // PikPak 只做判型/API 筛选，搜索页不提供下拉项（与修复前一致）

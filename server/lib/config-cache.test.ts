@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * configCache 的缓存一致性测试
+ * config-cache 的缓存一致性测试
  *
  * 覆盖两类历史 Bug：
  * 1. 冷缓存时写入配置，会把「只含本次 key 的 Map」当成全量缓存锁 24h
@@ -38,7 +38,7 @@ const {
   setConfigValue,
   setConfigValues,
   clearConfigCache,
-} = await import("./configCache");
+} = await import("#server/lib/config-cache");
 
 beforeEach(() => {
   h.db.clear();

@@ -10,9 +10,9 @@
  */
 import { prisma } from "#server/lib/prisma";
 import { getRedisCache } from "#server/lib/redis";
-import { normalizeShareUrl, parseShareUrl } from "./share-url";
-import { transferShareUrl, type TransferShareUrlResult } from "./transfer";
-import type { PanType } from "./types";
+import { normalizeShareUrl, parseShareUrl } from "#server/lib/pan/share-url";
+import { transferShareUrl, type TransferShareUrlResult } from "#server/lib/pan/transfer";
+import type { PanType } from "#server/lib/pan/types";
 
 type TransferEvent = Parameters<typeof transferShareUrl>[0];
 

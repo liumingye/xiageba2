@@ -43,7 +43,7 @@ vi.stubGlobal("readBody", async () => {
 });
 vi.stubGlobal("createError", (o: any) => Object.assign(new Error(o.message), o));
 
-const { default: handler } = await import("./rebuild-search.post");
+const { default: handler } = await import("#server/api/admin/source/rebuild-search.post");
 
 const tick = () => new Promise((r) => setTimeout(r, 20));
 

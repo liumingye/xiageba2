@@ -11,10 +11,10 @@ import { describe, expect, it, vi } from "vitest";
 import * as fc from "fast-check";
 
 vi.mock("#server/lib/prisma", () => ({ prisma: {} }));
-vi.mock("#server/lib/accountCache", () => ({ clearAccountCache: () => {} }));
+vi.mock("#server/lib/account-cache", () => ({ clearAccountCache: () => {} }));
 vi.mock("#server/utils/jieba", () => ({ buildTokens: () => "" }));
 
-const { getRandomIp, truncateString } = await import("./source");
+const { getRandomIp, truncateString } = await import("#server/utils/source");
 
 const RUNS = { numRuns: 200 };
 

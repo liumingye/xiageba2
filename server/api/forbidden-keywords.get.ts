@@ -1,4 +1,4 @@
-import { websearch_filter_keywords_list } from "#server/lib/simpleAC";
+import { websearch_filter_keywords_list } from "#server/lib/simple-ac";
 
 export default defineEventHandler(() => {
   return {

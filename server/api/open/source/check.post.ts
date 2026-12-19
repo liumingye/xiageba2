@@ -1,5 +1,5 @@
 import { resolveCheck } from "#server/lib/pan/check-core";
-import { parseOpenCheckBody } from "#server/utils/openApi";
+import { parseOpenCheckBody } from "#server/utils/open-api";
 
 /**
  * POST /api/open/source/check

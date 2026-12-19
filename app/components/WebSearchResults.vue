@@ -23,6 +23,14 @@ const emit = defineEmits<{
   openModal: [item: WebSearchResult];
 }>();
 
+// 支持目录树查看的网盘类型：Set 常量，避免流式结果每行每次渲染重建数组
+const TREE_TYPES = new Set(["quark", "baidu", "uc", "xunlei", "guangya", "139"]);
+
+// :ui 常量：避免每行每次渲染重建对象
+const cardUi = { body: "sm:p-3 p-2" };
+const separatorUi = { border: "border-muted" };
+const actionBtnUi = { leadingIcon: "size-4" };
+
 const results = ref<WebSearchResult[]>([]);
 const searching = ref(false);
 const error = ref("");
@@ -181,7 +189,7 @@ defineExpose({ results, searching, error });
         v-pan-check="item.url"
         v-memo="[item.url, getCheckStatus(item.url)]"
         class="relative"
-        :ui="{ body: 'sm:p-3 p-2' }"
+        :ui="cardUi"
       >
         <div
           v-if="getCheckStatus(item.url) === 'invalid'"
@@ -226,11 +234,7 @@ defineExpose({ results, searching, error });
             </ClientOnly>
           </div>
 
-          <USeparator
-            :ui="{
-              border: 'border-muted',
-            }"
-          />
+          <USeparator :ui="separatorUi" />
           <div
             class="flex justify-between items-center gap-2 max-sm:flex-row-reverse"
           >
@@ -239,23 +243,15 @@ defineExpose({ results, searching, error });
                 variant="solid"
                 @click.stop="emit('openModal', item)"
                 icon="i-lucide-download"
-                :ui="{
-                  leadingIcon: 'size-4',
-                }"
+                :ui="actionBtnUi"
                 >获取链接</UButton
               >
               <UButton
-                v-if="
-                  ['quark', 'baidu', 'uc', 'xunlei', 'guangya', '139'].includes(
-                    item.type,
-                  )
-                "
+                v-if="TREE_TYPES.has(item.type)"
                 variant="outline"
                 @click.stop="emit('openTree', item)"
                 icon="i-lucide-folder"
-                :ui="{
-                  leadingIcon: 'size-4',
-                }"
+                :ui="actionBtnUi"
                 >目录</UButton
               >
             </div>

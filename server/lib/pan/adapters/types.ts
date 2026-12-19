@@ -5,19 +5,19 @@
  * 转存、建树、保活）收进一个 PanAdapter 对象，上层只依赖这里的接口，
  * 不再出现 instanceof / switch 厂商分支。
  */
+import type { H3Event } from "h3";
 import type { QuarkUCClient } from "@netdisk-sdk/quarkuc-sdk";
 import type { BaiduClient } from "@netdisk-sdk/baidu-sdk";
 import type { XunleiClient } from "@netdisk-sdk/xunlei-sdk";
 import type { GuangyaClient } from "@netdisk-sdk/guangya-sdk";
 import type { C139Client } from "@netdisk-sdk/c139-sdk";
-import type { H3Event, EventHandlerRequest } from "h3";
-import type { PanAccount } from "#server/lib/accountCache";
+import type { PanAccount } from "#server/lib/account-cache";
 import type {
   PanType,
   ParsedShare,
   TransferContext,
   TransferResult,
-} from "../types";
+} from "#server/lib/pan/types";
 
 /** 全部网盘客户端的联合类型 */
 export type PanClient =

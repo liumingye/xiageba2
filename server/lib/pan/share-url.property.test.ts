@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import { getStorageType } from "#shared/utils";
-import { ALLOWED_HOSTS, normalizeShareUrl, parseShareUrl } from "./share-url";
+import { ALLOWED_HOSTS, normalizeShareUrl, parseShareUrl } from "#server/lib/pan/share-url";
 
 const RUNS = { numRuns: 500 };
 const ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-".split("");

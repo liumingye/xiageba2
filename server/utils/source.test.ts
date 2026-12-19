@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("#server/lib/prisma", () => ({ prisma: {} }));
-vi.mock("#server/lib/accountCache", () => ({ clearAccountCache: () => {} }));
+vi.mock("#server/lib/account-cache", () => ({ clearAccountCache: () => {} }));
 vi.mock("#server/utils/jieba", () => ({
   buildTokens: (...terms: string[]) => {
     h.buildTokensCalls.push(terms);
@@ -21,7 +21,7 @@ vi.mock("#server/utils/jieba", () => ({
   },
 }));
 
-const { buildSourceSearchTokens } = await import("./source");
+const { buildSourceSearchTokens } = await import("#server/utils/source");
 
 describe("buildSourceSearchTokens", () => {
   it("按 (标题, 描述, 目录) 三段组词", () => {

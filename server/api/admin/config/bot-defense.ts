@@ -1,4 +1,4 @@
-import { getConfigValue, setConfigValue } from "#server/lib/configCache";
+import { getConfigValue, setConfigValue } from "#server/lib/config-cache";
 import {
   BOT_DEFENSE_CONFIG_KEY,
   listCaptchaProviders,

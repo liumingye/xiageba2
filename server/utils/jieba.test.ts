@@ -3,7 +3,7 @@ import {
   analyzeQuery,
   buildTsQuery,
   cutForSearch,
-} from "./jieba";
+} from "#server/utils/jieba";
 
 describe("cutForSearch", () => {
   it("removes duplicate and synthetic tokens", () => {

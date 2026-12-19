@@ -78,7 +78,7 @@ const h = vi.hoisted(() => {
 
 vi.mock("ioredis", () => ({ Redis: h.FakeRedis }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValues: async (keys: string[]) => {
     const out: Record<string, string> = {};
     for (const k of keys) out[k] = h.cfg[k] ?? "";
@@ -89,7 +89,7 @@ vi.mock("#server/lib/configCache", () => ({
 /** 每次拿一个全新的模块实例，重置内部的 redis / initPromise 状态 */
 const fresh = async () => {
   vi.resetModules();
-  return await import("./redis");
+  return await import("#server/lib/redis");
 };
 
 const instances = () => (globalThis as any).__redisInstances as any[];

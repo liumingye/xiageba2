@@ -33,7 +33,7 @@ const h = vi.hoisted(() => ({
   redisKeys: [] as string[],
 }));
 
-vi.mock("#server/lib/accountCache", () => ({
+vi.mock("#server/lib/account-cache", () => ({
   getRandomAccountByType: () => {
     h.accountCalls++;
     if (!h.accountImpl) throw new Error("用例未设置 accountImpl");
@@ -65,7 +65,7 @@ vi.mock("#server/lib/prisma", () => ({
   },
 }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValue: async () => "",
 }));
 
@@ -85,7 +85,7 @@ vi.mock("#server/lib/geturl-record", () => ({
   incrementTodayGeturlCount: async () => {},
 }));
 
-vi.mock("#server/lib/simpleAC", () => ({
+vi.mock("#server/lib/simple-ac", () => ({
   automaton_ad_filter: { hasMatch: () => false },
 }));
 
@@ -104,7 +104,7 @@ vi.stubGlobal("createError", (options: any) =>
   Object.assign(new Error(options?.message ?? "error"), options),
 );
 
-const handler = (await import("./geturl")).default;
+const handler = (await import("#server/api/source/geturl")).default;
 
 function makeEvent() {
   return {

@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
-import { createAccountFailureTracker } from "./accountHealth";
+import { createAccountFailureTracker } from "#server/lib/account-health";
 
 const RUNS = { numRuns: 300 };
 

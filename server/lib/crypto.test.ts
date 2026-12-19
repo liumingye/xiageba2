@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ cfg: {} as Record<string, string> }));
 
-vi.mock("#server/lib/configCache", () => ({
+vi.mock("#server/lib/config-cache", () => ({
   getConfigValues: async (keys: string[]) => {
     const out: Record<string, string> = {};
     for (const k of keys) out[k] = h.cfg[k] ?? "";
@@ -10,7 +10,7 @@ vi.mock("#server/lib/configCache", () => ({
   },
 }));
 
-const { encryptUrl, decryptUrl, decryptUrls } = await import("./crypto");
+const { encryptUrl, decryptUrl, decryptUrls } = await import("#server/lib/crypto");
 
 // AES-256 需要 32 字节 key；CBC 模式需要 16 字节 iv
 const AES_KEY = Buffer.alloc(32, 7).toString("base64");

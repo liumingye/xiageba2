@@ -35,7 +35,7 @@ vi.stubGlobal("getHeader", (_event: any, name: string) =>
 
 process.env.ADMIN_SECRET = "test-admin-secret-not-for-production-use-only";
 
-const middleware = (await import("./admin-auth")).default;
+const middleware = (await import("#server/middleware/admin-auth")).default;
 const { issueTokens } = await import("#server/utils/auth");
 
 const ADMIN = {

@@ -1,4 +1,4 @@
-import { getWechatConfig, saveWechatConfig } from "#server/lib/wechatConfig";
+import { getWechatConfig, saveWechatConfig } from "#server/lib/wechat-config";
 
 /**
  * 上传微信公众号验证 TXT 文件

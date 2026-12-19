@@ -1,5 +1,5 @@
 import { getRebuildStatus } from "#server/lib/rebuild-search";
-import { parseOpenRebuildTarget } from "#server/utils/openApi";
+import { parseOpenRebuildTarget } from "#server/utils/open-api";
 
 /**
  * GET /api/open/rebuild-status?target=music|source
