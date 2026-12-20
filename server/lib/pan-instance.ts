@@ -30,8 +30,12 @@ export function cleanClient(accountId: number) {
 
 // 每1分钟对声明了保活钩子的网盘（夸克/UC）保持一次连接
 setInterval(() => {
-  for (const cached of clientMap.values()) {
-    getAdapterByClient(cached.client)?.keepAlive?.(cached.client);
+  for (const [accountId, cached] of clientMap) {
+    void Promise.resolve()
+      .then(() => getAdapterByClient(cached.client)?.keepAlive?.(cached.client))
+      .catch((err) => {
+        console.error(`[pan-instance] 账号 ${accountId} 保活失败:`, err);
+      });
   }
 }, 1000 * 60);
 

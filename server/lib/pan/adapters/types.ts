@@ -78,5 +78,5 @@ export interface PanAdapter {
   /** 构建分享链接的文件树文本 */
   buildTree(client: PanClient, parsed: ParsedShare): Promise<string>;
   /** 保活钩子（仅需要的厂商实现，如夸克/UC） */
-  keepAlive?(client: PanClient): void;
+  keepAlive?(client: PanClient): void | Promise<void>;
 }

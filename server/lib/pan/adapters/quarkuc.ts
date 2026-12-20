@@ -361,6 +361,6 @@ export const quarkUCAdapter: PanAdapter = {
   },
 
   keepAlive(client) {
-    (client as QuarkUCClient).keepAlive();
+    return (client as QuarkUCClient).keepAlive();
   },
 };
