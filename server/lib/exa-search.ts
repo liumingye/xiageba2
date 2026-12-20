@@ -8,6 +8,9 @@
  * - REST 端点已启用 x402 付费墙（无 API Key 直接 402），而托管 MCP 端点支持
  *   匿名限流访问，无 Key 也能跑通，降低接入门槛。
  *
+ * 认证：配置 EXA_API_KEY 后所有请求带 x-api-key 头（Exa 托管 MCP 的 API Key 模式，
+ * 配额按该 key 所属团队计费）；未配置时保持匿名限流访问。
+ *
  * MCP 协议要点（Streamable HTTP）：
  * 1. POST initialize → 响应头带 mcp-session-id，后续请求需回传
  * 2. POST notifications/initialized
@@ -28,6 +31,9 @@ const EXA_MCP_URL = "https://mcp.exa.ai/mcp";
 const EXA_TIMEOUT_MS = 20_000;
 /** 单条摘要的最大长度：够模型引用事实，又不撑爆上下文 */
 const MAX_TEXT_LENGTH = 400;
+
+/** 留空即匿名限流通道；键在 https://dashboard.exa.ai/api-keys 创建 */
+const EXA_API_KEY = (process.env.EXA_API_KEY || "").trim();
 
 interface McpContent {
   type: string;
@@ -109,6 +115,7 @@ const mcpHeaders = (sessionId?: string): Record<string, string> => {
     "Content-Type": "application/json",
     Accept: "application/json, text/event-stream",
   };
+  if (EXA_API_KEY) headers["x-api-key"] = EXA_API_KEY;
   if (sessionId) headers["mcp-session-id"] = sessionId;
   return headers;
 };
