@@ -224,7 +224,7 @@ export default defineCachedEventHandler(
           SELECT c.id
           FROM ${
             dense
-              ? Prisma.sql`(SELECT id, "createdAt" FROM "Source" WHERE ${where} ORDER BY "createdAt" ${dir} LIMIT ${candidateCap})`
+              ? Prisma.sql`(SELECT id, "createdAt" FROM "Source" WHERE ${where} ORDER BY "createdAt" ${dir}, id ${dir} LIMIT ${candidateCap})`
               : Prisma.sql`(SELECT id, "createdAt" FROM "Source" WHERE ${where} LIMIT ${candidateCap})`
           } c
           ORDER BY c."createdAt" ${dir}, c.id ${dir}
@@ -247,6 +247,7 @@ export default defineCachedEventHandler(
       panFilter,
       exact ? "exact" : "fuzzy",
       fileTypes.length > 0 ? fileTypes.join(",") : "all",
+      pageSize,
     ].join(":");
     const cachedTotal = await getRedisCache<number>(totalCacheKey);
 
