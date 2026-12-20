@@ -165,101 +165,79 @@ export default defineCachedEventHandler(
             .map((extension) => extension.slice(1))
             .join(" | ")}))`
         : keywordTsQuery;
-    whereFragments.push(Prisma.sql`"searchVector" @@ search_query.value`);
+    // ⚠️ tsquery 必须内联在 WHERE 里，不能放进 CTE 再 CROSS JOIN（原因见下方第 5 步）
+    whereFragments.push(Prisma.sql`"searchVector" @@ ${searchQueryExpression}`);
 
     // 4. 动态排序（所有动态值均参数化）
-    // ⚠️ 排序列使用无表前缀的裸列名：在 ranked 子查询中自动解析到 candidates
-    //    的列，在最终 SELECT 中解析到 JOIN 回表的 "Source" 列（ranked 只暴露
-    //    rid，故 id 无歧义）。同一 orderClause 片段两处复用。
-    let orderClause: Prisma.Sql;
-    if (sortOrder === "newest") {
-      orderClause = Prisma.sql`"createdAt" DESC`;
-    } else if (sortOrder === "oldest") {
-      orderClause = Prisma.sql`"createdAt" ASC`;
-    } else {
-      const normalizedTerm = term.toLocaleLowerCase();
-      // 覆盖度打分：权重 = 字符数 × 出现次数（重复词权重翻倍），冗余词不参与
-      const titleTokenScores = plan.groups.map((group) => {
-        const memberChecks = group.members.map(
-          (member) =>
-            Prisma.sql`strpos(lower(title), ${member.toLocaleLowerCase()}) > 0`,
-        );
-        return Prisma.sql`(CASE WHEN ${Prisma.join(memberChecks, " OR ")} THEN ${group.weight} ELSE 0 END)`;
-      });
-      for (const ext of extensionTokens) {
-        titleTokenScores.push(
-          Prisma.sql`(CASE WHEN strpos(lower(title), ${ext.toLocaleLowerCase()}) > 0 THEN ${Array.from(ext).length} ELSE 0 END)`,
-        );
-      }
-      orderClause = Prisma.sql`
-        CASE
-          WHEN lower(btrim(title)) = ${normalizedTerm} THEN 3
-          WHEN strpos(lower(title), ${normalizedTerm}) = 1 THEN 2
-          WHEN strpos(lower(title), ${normalizedTerm}) > 0 THEN 1
-          ELSE 0
-        END DESC,
-        (${Prisma.join(titleTokenScores, " + ")}) DESC,
-        ts_rank("searchVector", search_query.value, 1) DESC,
-        "isSelf" DESC
-      `;
+    // 排序方向决定候选集的截断方向：默认/最新取最新的 cap 条，最早取最旧的 cap 条
+    const dir = sortOrder === "oldest" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+    // 时间排序键必须带 id：createdAt 大量并列（批量导入），只按时间分页会随执行计划漂移
+    const timeOrder = Prisma.sql`s."createdAt" ${dir}, s.id ${dir}`;
+
+    const normalizedTerm = term.toLocaleLowerCase();
+    // 覆盖度打分：权重 = 字符数 × 出现次数（重复词权重翻倍），冗余词不参与
+    const titleTokenScores = plan.groups.map((group) => {
+      const memberChecks = group.members.map(
+        (member) =>
+          Prisma.sql`strpos(lower(s.title), ${member.toLocaleLowerCase()}) > 0`,
+      );
+      return Prisma.sql`(CASE WHEN ${Prisma.join(memberChecks, " OR ")} THEN ${group.weight} ELSE 0 END)`;
+    });
+    for (const ext of extensionTokens) {
+      titleTokenScores.push(
+        Prisma.sql`(CASE WHEN strpos(lower(s.title), ${ext.toLocaleLowerCase()}) > 0 THEN ${Array.from(ext).length} ELSE 0 END)`,
+      );
     }
+    // 默认排序：相关度只在当前页内生效（翻页顺序由时间决定），并列时按时间兜底
+    const finalOrder =
+      sortOrder === "default"
+        ? Prisma.sql`
+          CASE
+            WHEN lower(btrim(s.title)) = ${normalizedTerm} THEN 3
+            WHEN strpos(lower(s.title), ${normalizedTerm}) = 1 THEN 2
+            WHEN strpos(lower(s.title), ${normalizedTerm}) > 0 THEN 1
+            ELSE 0
+          END DESC,
+          (${Prisma.join(titleTokenScores, " + ")}) DESC,
+          ts_rank(s."searchVector", search_query.value, 1) DESC,
+          s."isSelf" DESC,
+          ${timeOrder}
+        `
+        : timeOrder;
 
     // 5. 组装 SQL（Prisma.sql 嵌套片段，占位符由 Prisma 自动编号）
-    // ⚡ 三段式粗筛，避免对全部匹配行计算重量级的 ts_rank / detoast 宽列：
-    //    步骤 1 candidates：只取排序与筛选所需列（不含 TOAST 宽列 menu），
-    //                       按 createdAt 快速截断到最多 MAX_PAGE*pageSize
-    //                       （2000）条候选。高命中词（如 mp3）命中上万行，
-    //                       全量排序前抓取 menu 实测 8.9s；
-    //    步骤 2 ranked：仅对这 2000 条候选计算 ts_rank 排序键并分页；
-    //    步骤 3 最终 SELECT：只对 LIMIT 后的 pageSize 行回表抓取 menu/url。
-    //    ⚠️ 注意：candidates 直接带排序列，避免先取 id 再 JOIN 回表导致的
-    //    2000 次主键随机读（冷缓存下实测多耗 ~6s）。
-    //    注意：候选集按最新时间截断，更深页的相关性排序以候选集为界（总数上限
-    //    同样是 MAX_PAGE*pageSize，语义一致）。
+    // ⚡ 三段式，避免对全部命中行计算重量级的 ts_rank / detoast 宽列 menu：
+    //    1) candidates：只取 id/createdAt（不碰 TOAST 宽列 menu），最多 cap 条；
+    //    2) page：在候选集上按 (createdAt, id) 分页；
+    //    3) 回表：只对当前页的 pageSize 行抓 menu/url、计算 ts_rank。
     const candidateCap = MAX_PAGE * pageSize;
-    // 候选粗排用廉价列序（利用 Source_createdAt_idx 快速截断，避免全量 bitmap 扫描）
-    const candidateOrderClause =
-      sortOrder === "oldest"
-        ? Prisma.sql`"createdAt" ASC`
-        : Prisma.sql`"createdAt" DESC`;
-
-    const dataSql = Prisma.sql`
-      WITH search_query AS (
-        SELECT ${searchQueryExpression} AS value
-      ),
-      candidates AS (
-        SELECT id, "createdAt"
-        FROM "Source"
-        CROSS JOIN search_query
-        WHERE ${Prisma.join(whereFragments, " AND ")}
-        LIMIT ${candidateCap}
-      ),
-      ranked AS (
-        SELECT c.id AS rid
-        FROM candidates c
-        CROSS JOIN search_query
-        ORDER BY ${candidateOrderClause}
-        LIMIT ${pageSize} OFFSET ${skip}
-      )
-      SELECT s.id, s.title, s.url, s.menu, s."isSelf", s."createdAt", s.cid
-      FROM ranked
-      JOIN "Source" s ON s.id = ranked.rid
-      CROSS JOIN search_query
-      ORDER BY ${orderClause}
-    `;
-
+    const where = Prisma.join(whereFragments, " AND ");
     const countSql = Prisma.sql`
-      WITH search_query AS (
-        SELECT ${searchQueryExpression} AS value
-      ), limited_matches AS (
-        SELECT 1
-        FROM "Source" CROSS JOIN search_query
-        WHERE ${Prisma.join(whereFragments, " AND ")}
-        LIMIT ${MAX_PAGE * pageSize}
-      )
       SELECT COUNT(*)::int AS count
-      FROM limited_matches
+      FROM (SELECT 1 FROM "Source" WHERE ${where} LIMIT ${candidateCap}) limited_matches
     `;
+
+    const buildDataSql = (dense: boolean) =>
+      Prisma.sql`
+        SELECT s.id, s.title, s.url, s.menu, s."isSelf", s."createdAt", s.cid
+        FROM (
+          SELECT c.id
+          FROM ${
+            dense
+              ? Prisma.sql`(SELECT id, "createdAt" FROM "Source" WHERE ${where} ORDER BY "createdAt" ${dir} LIMIT ${candidateCap})`
+              : Prisma.sql`(SELECT id, "createdAt" FROM "Source" WHERE ${where} LIMIT ${candidateCap})`
+          } c
+          ORDER BY c."createdAt" ${dir}, c.id ${dir}
+          LIMIT ${pageSize} OFFSET ${skip}
+        ) page
+        JOIN "Source" s ON s.id = page.id
+        ${
+          sortOrder === "default"
+            ? Prisma.sql`CROSS JOIN (SELECT ${searchQueryExpression} AS value) AS search_query`
+            : Prisma.empty
+        }
+        ORDER BY ${finalOrder}
+      `;
 
     // 📦 总数缓存到 Redis：相同关键词+筛选条件在 TTL 内直接复用 COUNT 结果
     const totalCacheKey = [
@@ -275,18 +253,16 @@ export default defineCachedEventHandler(
     let sources: any[];
     let totalCount: number;
     if (cachedTotal !== null) {
-      sources = await prisma.$queryRaw<any[]>(dataSql);
       totalCount = cachedTotal;
     } else {
-      const [rows, countRows] = await Promise.all([
-        prisma.$queryRaw<any[]>(dataSql),
-        prisma.$queryRaw<[{ count: number }]>(countSql),
-      ]);
-      sources = rows;
+      // 先计数：命中数决定候选集形状，两者必须串行
+      const countRows = await prisma.$queryRaw<[{ count: number }]>(countSql);
       totalCount = countRows[0]?.count || 0;
-      // 缓存计数结果
       await setRedisCache(totalCacheKey, totalCount, 10 * 60);
     }
+    sources = await prisma.$queryRaw<any[]>(
+      buildDataSql(totalCount >= candidateCap),
+    );
 
     // 分类名：SQL 只取 cid（不 JOIN Category），回代码里用 new Set 去重后
     // 匹配缓存的全量分类映射（id -> name）
